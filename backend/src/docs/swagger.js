@@ -679,6 +679,22 @@ const definition = {
           },
         },
       },
+      ContactRequestListResponse: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: { $ref: '#/components/schemas/ContactRequest' } },
+          total: { type: 'integer', description: 'Nombre total de demandes correspondant aux filtres', example: 12 },
+          page: { type: 'integer', example: 1 },
+          limit: { type: 'integer', example: 20 },
+        },
+      },
+      ContactStatusInput: {
+        type: 'object',
+        required: ['status'],
+        properties: {
+          status: { type: 'string', enum: ['NEW', 'IN_PROGRESS', 'ACCEPTED', 'REJECTED'], example: 'IN_PROGRESS' },
+        },
+      },
       Me: {
         type: 'object',
         properties: {

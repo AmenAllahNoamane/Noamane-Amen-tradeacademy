@@ -10,3 +10,27 @@ export const create = asyncHandler(async (req, res) => {
     id,
   });
 });
+
+// GET /api/contact-requests (ADMIN)
+export const list = asyncHandler(async (req, res) => {
+  const result = await contactRequestService.listContactRequests(req.validatedQuery);
+  res.json(result); // { items, total, page, limit }
+});
+
+// GET /api/contact-requests/:id (ADMIN)
+export const getOne = asyncHandler(async (req, res) => {
+  const request = await contactRequestService.getContactRequest(req.params.id);
+  res.json(request);
+});
+
+// PATCH /api/contact-requests/:id/status (ADMIN)
+export const updateStatus = asyncHandler(async (req, res) => {
+  const request = await contactRequestService.updateContactStatus(req.params.id, req.body.status);
+  res.json(request);
+});
+
+// DELETE /api/contact-requests/:id (ADMIN)
+export const remove = asyncHandler(async (req, res) => {
+  await contactRequestService.deleteContactRequest(req.params.id);
+  res.status(204).end(); // 204 No Content : succès, pas de corps
+});

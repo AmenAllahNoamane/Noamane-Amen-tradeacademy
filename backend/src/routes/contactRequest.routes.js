@@ -1,10 +1,16 @@
 // Routes des demandes de contact (F08), montées sur /api/contact-requests.
 // L'envoi (POST /) est PUBLIC : c'est le formulaire de la vitrine.
+// Toutes les autres routes sont réservées à l'administrateur : requireAuth() puis requireRole('ADMIN').
 import { Router } from 'express';
 import * as controller from '../controllers/contactRequest.controller.js';
+import { requireAuth, requireRole } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { contactLimiter } from '../middlewares/rateLimit.js';
-import { contactRequestCreateSchema } from '../validators/contactRequest.schemas.js';
+import {
+  contactRequestCreateSchema,
+  contactRequestQuerySchema,
+  contactStatusSchema,
+} from '../validators/contactRequest.schemas.js';
 
 const router = Router();
 
@@ -52,5 +58,238 @@ const router = Router();
  */
 // Le limiteur passe AVANT la validation : même un envoi invalide est compté.
 router.post('/', contactLimiter, validate(contactRequestCreateSchema), controller.create);
+
+/**
+ * @openapi
+ * /contact-requests:
+ *   get:
+ *     tags: [ContactRequests]
+ *     summary: Lister les demandes de contact
+ *     description: >
+ *       Réservé à l'administrateur. Demandes triées de la plus récente à la plus ancienne (date d'envoi),
+ *       avec le compte créé depuis chacune (`user`, ou null). Les filtres se cumulent ; le filtrage, le tri
+ *       et la pagination sont faits par MongoDB (`total` = nombre de demandes correspondant aux filtres).
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         required: false
+ *         schema: { type: string, enum: [NEW, IN_PROGRESS, ACCEPTED, REJECTED] }
+ *         description: Statut de la demande
+ *       - in: query
+ *         name: level
+ *         required: false
+ *         schema: { type: integer, enum: [1, 2, 3] }
+ *         description: Niveau souhaité
+ *       - in: query
+ *         name: search
+ *         required: false
+ *         schema: { type: string, maxLength: 100 }
+ *         description: Texte recherché dans le nom, l'e-mail ou le téléphone (insensible à la casse ; espaces ignorés pour le téléphone)
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *         description: Numéro de page (à partir de 1)
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+ *         description: Nombre de demandes par page
+ *     responses:
+ *       200:
+ *         description: Page de demandes
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ContactRequestListResponse' }
+ *       400:
+ *         description: Filtre ou pagination invalide
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Données invalides', details: { status: 'Le statut doit valoir NEW, IN_PROGRESS, ACCEPTED ou REJECTED' } }
+ *       401:
+ *         description: Jeton absent, invalide ou expiré
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Authentification requise' }
+ *       403:
+ *         description: Rôle administrateur requis (ou mot de passe temporaire à changer)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Accès refusé' }
+ */
+router.get(
+  '/',
+  requireAuth(),
+  requireRole('ADMIN'),
+  validate(contactRequestQuerySchema, 'query'),
+  controller.list,
+);
+
+/**
+ * @openapi
+ * /contact-requests/{id}:
+ *   get:
+ *     tags: [ContactRequests]
+ *     summary: Détail d'une demande de contact
+ *     description: >
+ *       Réservé à l'administrateur. Renvoie la demande complète, avec le compte créé depuis celle-ci
+ *       (`user` peuplé : _id, email, firstName, lastName ; null si aucun compte). Sert aussi à pré-remplir
+ *       le formulaire de création de compte (nom, e-mail, téléphone, niveau souhaité).
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la demande
+ *     responses:
+ *       200:
+ *         description: La demande
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ContactRequest' }
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401:
+ *         description: Jeton absent, invalide ou expiré
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Authentification requise' }
+ *       403:
+ *         description: Rôle administrateur requis (ou mot de passe temporaire à changer)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Accès refusé' }
+ *       404:
+ *         description: Demande introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Demande introuvable' }
+ */
+router.get('/:id', requireAuth(), requireRole('ADMIN'), controller.getOne);
+
+/**
+ * @openapi
+ * /contact-requests/{id}/status:
+ *   patch:
+ *     tags: [ContactRequests]
+ *     summary: Changer le statut d'une demande
+ *     description: >
+ *       Réservé à l'administrateur. NEW → IN_PROGRESS → ACCEPTED (inscription confirmée hors plateforme)
+ *       ou REJECTED. `handledAt` reçoit la date du jour si le statut change réellement.
+ *       Une demande depuis laquelle un compte a été créé doit rester ACCEPTED (409 sinon).
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la demande
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/ContactStatusInput' }
+ *     responses:
+ *       200:
+ *         description: Demande mise à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ContactRequest' }
+ *       400:
+ *         description: Statut invalide ou identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Données invalides', details: { status: 'Le statut doit valoir NEW, IN_PROGRESS, ACCEPTED ou REJECTED' } }
+ *       401:
+ *         description: Jeton absent, invalide ou expiré
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Authentification requise' }
+ *       403:
+ *         description: Rôle administrateur requis (ou mot de passe temporaire à changer)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Accès refusé' }
+ *       404:
+ *         description: Demande introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Demande introuvable' }
+ *       409:
+ *         description: Un compte a déjà été créé depuis cette demande, qui doit rester ACCEPTED
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Un compte a déjà été créé depuis cette demande : elle doit rester acceptée' }
+ */
+router.patch(
+  '/:id/status',
+  requireAuth(),
+  requireRole('ADMIN'),
+  validate(contactStatusSchema),
+  controller.updateStatus,
+);
+
+/**
+ * @openapi
+ * /contact-requests/{id}:
+ *   delete:
+ *     tags: [ContactRequests]
+ *     summary: Supprimer une demande de contact
+ *     description: >
+ *       Réservé à l'administrateur. Suppression définitive de la demande (ce n'est pas un compte :
+ *       pas de suppression logique). Le compte éventuellement créé depuis cette demande n'est pas modifié.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la demande
+ *     responses:
+ *       204:
+ *         description: Demande supprimée (aucun contenu renvoyé)
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401:
+ *         description: Jeton absent, invalide ou expiré
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Authentification requise' }
+ *       403:
+ *         description: Rôle administrateur requis (ou mot de passe temporaire à changer)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Accès refusé' }
+ *       404:
+ *         description: Demande introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Demande introuvable' }
+ */
+router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
 
 export default router;
