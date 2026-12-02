@@ -1,0 +1,27 @@
+<header class="border-b border-border-subtle bg-bg-sunken">
+  <div class="flex h-header items-center gap-8 px-11 mobile:h-header-m mobile:px-4">
+    <a routerLink="/tableau-de-bord" class="font-display text-title-md">TradeAcademy</a>
+
+    <nav aria-label="Navigation de l'espace apprenant" class="flex flex-1 gap-1">
+      @for (link of links; track link.path) {
+        <a
+          [routerLink]="link.path"
+          routerLinkActive="bg-accent-tint text-text"
+          ariaCurrentWhenActive="page"
+          class="inline-flex h-touch items-center rounded-md px-3 text-body-sm font-medium text-text-muted transition-colors duration-fast hover:text-text"
+        >
+          {{ link.label }}
+        </a>
+      }
+    </nav>
+
+    @if (authStore.user(); as user) {
+      <span class="text-body-sm text-text-muted mobile:hidden">{{ user.firstName }} {{ user.lastName }}</span>
+    }
+    <button type="button" class="btn-secondary h-btn-sm px-4" (click)="authStore.logout()">Se déconnecter</button>
+  </div>
+</header>
+
+<main class="px-11 pb-20 pt-8 mobile:px-4 mobile:pb-16 mobile:pt-6">
+  <router-outlet />
+</main>
