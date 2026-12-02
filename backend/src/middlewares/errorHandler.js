@@ -1,5 +1,5 @@
 // Middleware de gestion d'erreurs : traduit chaque type d'erreur en réponse JSON uniforme
-// { message, details? }. Express le reconnaît grâce à ses 4 paramètres.
+// { message, code?, details? }. Express le reconnaît grâce à ses 4 paramètres.
 import mongoose from 'mongoose';
 import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
@@ -9,12 +9,14 @@ export function errorHandler(err, req, res, next) {
   let status = 500;
   let message = 'Erreur interne du serveur';
   let details;
+  let code;
 
   if (err instanceof ApiError) {
     // Erreur levée volontairement par notre code.
     status = err.statusCode;
     message = err.message;
     details = err.details;
+    code = err.code; // ex. 'MUST_CHANGE_PASSWORD'
   } else if (err instanceof mongoose.Error.ValidationError) {
     // Un ou plusieurs champs ne respectent pas le schéma Mongoose.
     status = 400;
@@ -40,6 +42,7 @@ export function errorHandler(err, req, res, next) {
   if (status === 500) console.error(err);
 
   const body = { message };
+  if (code) body.code = code;
   if (details) body.details = details;
   // La pile d'appels n'est exposée qu'en développement (jamais en production).
   if (status === 500 && !env.isProduction) body.stack = err.stack;
