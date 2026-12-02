@@ -28,6 +28,7 @@ const definition = {
     { name: 'Users', description: 'Gestion des apprenants par l\'administrateur' },
     { name: 'Enrollments', description: 'Inscriptions des apprenants : niveau, durée, renouvellement' },
     { name: 'Modules', description: "Modules (chapitres) d'une formation et leur ordre" },
+    { name: 'Lessons', description: "Leçons d'un module : lecture protégée, CRUD et ordre" },
   ],
   components: {
     securitySchemes: {
@@ -41,6 +42,23 @@ const definition = {
           'application/json': {
             schema: { $ref: '#/components/schemas/Error' },
             example: { message: 'Authentification requise' },
+          },
+        },
+      },
+      ContentLocked: {
+        description:
+          'Contenu verrouillé : code LEVEL_LOCKED (niveau acquis insuffisant ou aucune inscription) ou ' +
+          'ENROLLMENT_EXPIRED (inscription expirée). Aussi : mot de passe temporaire à changer.',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/Error' },
+            examples: {
+              niveau: { summary: 'Niveau insuffisant', value: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' } },
+              expiree: {
+                summary: 'Inscription expirée',
+                value: { message: 'Contenu verrouillé', code: 'ENROLLMENT_EXPIRED' },
+              },
+            },
           },
         },
       },
@@ -440,6 +458,66 @@ const definition = {
         properties: {
           course: { $ref: '#/components/schemas/Course' },
           modules: { type: 'array', items: { $ref: '#/components/schemas/ModuleWithLessons' } },
+        },
+      },
+      Lesson: {
+        type: 'object',
+        description:
+          "Leçon. Pour l'administrateur : tous les champs du document (dont videoPath, pdfPath, createdAt...). " +
+          'Pour un apprenant (GET /lessons/{id}) : jamais les chemins de fichiers, mais completed.',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345801' },
+          title: { type: 'string', example: 'Anatomie d’une bougie' },
+          description: { type: 'string', example: 'Corps, mèches et ce qu’ils racontent.' },
+          durationSeconds: { type: 'integer', example: 480 },
+          order: { type: 'integer', example: 1 },
+          hasVideo: { type: 'boolean', description: 'GET /lessons/{id} uniquement', example: true },
+          hasPdf: { type: 'boolean', description: 'GET /lessons/{id} uniquement', example: true },
+          videoPath: {
+            type: 'string',
+            nullable: true,
+            description: 'Administrateur uniquement : chemin relatif au dossier privé des médias',
+            example: 'videos/665f1c2e9b1d4a0012345801-1733130000000.mp4',
+          },
+          pdfPath: { type: 'string', nullable: true, description: 'Administrateur uniquement', example: null },
+          module: {
+            description: 'Identifiant (routes CRUD) ou { _id, title } (GET /lessons/{id})',
+            oneOf: [
+              { type: 'string' },
+              { type: 'object', properties: { _id: { type: 'string' }, title: { type: 'string' } } },
+            ],
+          },
+          course: {
+            type: 'object',
+            description: 'GET /lessons/{id} uniquement',
+            properties: {
+              _id: { type: 'string' },
+              title: { type: 'string', example: 'Lire un graphique' },
+              level: { type: 'integer', description: 'Numéro du niveau de la formation', example: 1 },
+            },
+          },
+          previousLessonId: {
+            type: 'string',
+            nullable: true,
+            description: 'Leçon précédente dans la formation (GET /lessons/{id} uniquement)',
+          },
+          nextLessonId: {
+            type: 'string',
+            nullable: true,
+            description: 'Leçon suivante dans la formation, éventuellement dans le module suivant',
+          },
+          completed: { type: 'boolean', description: 'Apprenant uniquement', example: false },
+        },
+      },
+      LessonInput: {
+        type: 'object',
+        description: 'title obligatoire à la création ; en modification, au moins un champ (order non modifiable ici).',
+        required: ['title'],
+        properties: {
+          title: { type: 'string', maxLength: 150, example: 'Anatomie d’une bougie' },
+          description: { type: 'string', maxLength: 5000, example: 'Corps, mèches et ce qu’ils racontent.' },
+          durationSeconds: { type: 'integer', minimum: 0, maximum: 36000, example: 480 },
+          order: { type: 'integer', minimum: 1, description: 'Création uniquement, facultatif (à la fin par défaut)' },
         },
       },
       ReorderInput: {
