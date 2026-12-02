@@ -25,6 +25,8 @@ const definition = {
     { name: 'Auth', description: 'Connexion, profil et mot de passe' },
     { name: 'Levels', description: 'Les 3 niveaux de formation et leurs tarifs' },
     { name: 'Courses', description: 'Formations rattachées à un niveau' },
+    { name: 'Users', description: 'Gestion des apprenants par l\'administrateur' },
+    { name: 'Enrollments', description: 'Inscriptions des apprenants : niveau, durée, renouvellement' },
   ],
   components: {
     securitySchemes: {
@@ -58,7 +60,7 @@ const definition = {
           firstName: { type: 'string', example: 'Sara' },
           lastName: { type: 'string', example: 'Benali' },
           email: { type: 'string', format: 'email', example: 'sara@example.com' },
-          phone: { type: 'string', example: '+216 20 000 000' },
+          phone: { type: 'string', description: 'Enregistré sans espaces', example: '+21620000000' },
           role: { type: 'string', enum: ['ADMIN', 'STUDENT'], example: 'STUDENT' },
           isActive: { type: 'boolean', example: true },
           mustChangePassword: { type: 'boolean', example: false },
@@ -66,6 +68,167 @@ const definition = {
           lastLessonViewed: { type: 'string', nullable: true, example: null },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      Enrollment: {
+        type: 'object',
+        description: "Inscription d'un apprenant : niveau acquis et période d'accès",
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345700' },
+          user: { type: 'string', description: "Identifiant de l'apprenant", example: '665f1c2e9b1d4a0012345678' },
+          level: {
+            type: 'object',
+            description: 'Niveau acquis (peuplé)',
+            properties: {
+              _id: { type: 'string' },
+              number: { type: 'integer', enum: [1, 2, 3], example: 2 },
+              title: { type: 'string', example: 'Intermédiaire' },
+            },
+          },
+          startDate: { type: 'string', format: 'date-time', example: '2026-12-02T00:00:00.000Z' },
+          durationMonths: { type: 'integer', enum: [6, 12], example: 6 },
+          endDate: {
+            type: 'string',
+            format: 'date-time',
+            description: 'Calculée par le serveur : startDate + durationMonths',
+            example: '2027-06-02T00:00:00.000Z',
+          },
+          isExpired: { type: 'boolean', description: 'Calculé : endDate est dépassée', example: false },
+          renewals: {
+            type: 'array',
+            description: "Historique : périodes précédentes de l'inscription, archivées à chaque renouvellement",
+            items: {
+              type: 'object',
+              properties: {
+                level: { type: 'string', description: 'Identifiant du niveau de la période archivée' },
+                startDate: { type: 'string', format: 'date-time' },
+                durationMonths: { type: 'integer', enum: [6, 12] },
+                endDate: { type: 'string', format: 'date-time' },
+                renewedAt: { type: 'string', format: 'date-time', description: 'Date du renouvellement' },
+              },
+            },
+          },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      UserListItem: {
+        description: 'Apprenant + inscription la plus récente + statut calculé',
+        allOf: [
+          { $ref: '#/components/schemas/User' },
+          {
+            type: 'object',
+            properties: {
+              enrollment: {
+                allOf: [{ $ref: '#/components/schemas/Enrollment' }],
+                nullable: true,
+                description: 'Inscription la plus récente (null si aucune)',
+              },
+              status: {
+                type: 'string',
+                enum: ['active', 'inactive', 'expired'],
+                description:
+                  'inactive = compte désactivé ; expired = compte actif mais inscription la plus récente expirée ; ' +
+                  'active = sinon',
+                example: 'active',
+              },
+            },
+          },
+        ],
+      },
+      UserListResponse: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: { $ref: '#/components/schemas/UserListItem' } },
+          total: { type: 'integer', description: 'Nombre total d\'apprenants correspondant aux filtres', example: 42 },
+          page: { type: 'integer', example: 1 },
+          limit: { type: 'integer', example: 20 },
+        },
+      },
+      UserDetail: {
+        description: 'Apprenant + historique complet de ses inscriptions',
+        allOf: [
+          { $ref: '#/components/schemas/User' },
+          {
+            type: 'object',
+            properties: {
+              enrollments: {
+                type: 'array',
+                description: 'Inscriptions triées de la plus récente à la plus ancienne (date de début)',
+                items: { $ref: '#/components/schemas/Enrollment' },
+              },
+            },
+          },
+        ],
+      },
+      UserInput: {
+        type: 'object',
+        description: "Création d'un apprenant et de sa première inscription (pas de mot de passe : il est généré).",
+        required: ['firstName', 'lastName', 'email', 'phone', 'level', 'durationMonths'],
+        properties: {
+          firstName: { type: 'string', maxLength: 50, example: 'Sara' },
+          lastName: { type: 'string', maxLength: 50, example: 'Benali' },
+          email: { type: 'string', format: 'email', example: 'sara@example.com' },
+          phone: {
+            type: 'string',
+            description: '+216 suivi de 8 chiffres ou +33 suivi de 9 chiffres ; espaces tolérés',
+            example: '+216 20 123 456',
+          },
+          level: { type: 'integer', enum: [1, 2, 3], description: 'Numéro du niveau acquis', example: 1 },
+          startDate: {
+            type: 'string',
+            format: 'date',
+            description: "Date de début (ISO). Par défaut : aujourd'hui",
+            example: '2026-12-02',
+          },
+          durationMonths: { type: 'integer', enum: [6, 12], example: 12 },
+        },
+      },
+      UserUpdateInput: {
+        type: 'object',
+        description: 'Mise à jour partielle : au moins un champ.',
+        minProperties: 1,
+        properties: {
+          firstName: { type: 'string', maxLength: 50, example: 'Sara' },
+          lastName: { type: 'string', maxLength: 50, example: 'Benali' },
+          email: { type: 'string', format: 'email', example: 'sara.benali@example.com' },
+          phone: { type: 'string', example: '+33 6 12 34 56 78' },
+          isActive: { type: 'boolean', description: 'false = compte désactivé (connexion refusée)', example: false },
+        },
+      },
+      EnrollmentInput: {
+        type: 'object',
+        description: "Correction de l'inscription actuelle : au moins un champ. endDate est toujours recalculée.",
+        minProperties: 1,
+        properties: {
+          level: { type: 'integer', enum: [1, 2, 3], description: 'Numéro du niveau acquis', example: 2 },
+          startDate: { type: 'string', format: 'date', example: '2026-12-02' },
+          durationMonths: { type: 'integer', enum: [6, 12], example: 12 },
+        },
+      },
+      RenewInput: {
+        type: 'object',
+        required: ['durationMonths'],
+        properties: {
+          durationMonths: { type: 'integer', enum: [6, 12], description: 'Durée de la nouvelle période', example: 6 },
+          level: {
+            type: 'integer',
+            enum: [1, 2, 3],
+            description: "Nouveau niveau (facultatif : niveau actuel par défaut ; obligatoire si l'apprenant n'a aucune inscription)",
+            example: 3,
+          },
+        },
+      },
+      TemporaryPasswordResponse: {
+        type: 'object',
+        properties: {
+          temporaryPassword: {
+            type: 'string',
+            description:
+              "Mot de passe temporaire (12 caractères), affiché UNE SEULE FOIS : il n'est stocké que haché. " +
+              "L'apprenant devra le changer à sa prochaine connexion.",
+            example: 'k7Mx2pQa9RtZ',
+          },
         },
       },
       LoginInput: {
