@@ -5,8 +5,10 @@ export const levels = [
   {
     number: 1,
     title: 'Débutant',
-    description: 'Les bases des marchés financiers et du trading, sans prérequis.',
-    price: 290,
+    description: 'Poser des bases solides et comprendre ce que vous voyez sur un graphique.',
+    price: 450, // 6 mois
+    yearlyPrice: 680, // 1 an (≈ 2 × 6 mois − 25 %)
+    features: ['Vidéos et supports PDF', 'Gestion du risque : les fondamentaux', 'Suivi de progression'],
     courses: [
       {
         title: 'Comprendre les marchés financiers',
@@ -53,8 +55,10 @@ export const levels = [
   {
     number: 2,
     title: 'Intermédiaire',
-    description: 'Analyse technique approfondie et gestion du risque.',
-    price: 490,
+    description: 'Construire votre méthode d’analyse et votre premier plan de trading.',
+    price: 890,
+    yearlyPrice: 1340,
+    features: ['Tout le niveau Débutant', 'Price action, indicateurs, psychologie', 'Plan de trading guidé'],
     courses: [
       {
         title: 'Analyse technique',
@@ -101,8 +105,10 @@ export const levels = [
   {
     number: 3,
     title: 'Avancé',
-    description: 'Stratégies avancées, psychologie et analyse fondamentale.',
-    price: 790,
+    description: 'Maîtriser la structure de marché, le sizing et l’évaluation de vos performances.',
+    price: 1490,
+    yearlyPrice: 2240,
+    features: ['Les niveaux 1 et 2 inclus', 'Stratégies swing et intraday', 'Backtest et journal de performance'],
     courses: [
       {
         title: 'Stratégies avancées',
