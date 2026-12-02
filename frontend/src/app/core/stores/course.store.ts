@@ -33,12 +33,13 @@ export class CourseStore {
   // --- Valeurs dérivées ---
   // isLocked est calculé par le backend pour un apprenant ; s'il est absent (administrateur),
   // on compare le niveau de la formation au niveau accessible de l'utilisateur.
-  private isLocked(course: Course): boolean {
+  // Méthode publique : réutilisée par levelGuard.
+  isCourseLocked(course: Course): boolean {
     return course.isLocked ?? course.level.number > this.authStore.accessibleLevel();
   }
 
-  readonly accessibleCourses = computed(() => this._courses().filter((course) => !this.isLocked(course)));
-  readonly lockedCourses = computed(() => this._courses().filter((course) => this.isLocked(course)));
+  readonly accessibleCourses = computed(() => this._courses().filter((course) => !this.isCourseLocked(course)));
+  readonly lockedCourses = computed(() => this._courses().filter((course) => this.isCourseLocked(course)));
 
   /** Requête en cours : annulée si une nouvelle commence (ex. filtres changés rapidement). */
   private request?: Subscription;
