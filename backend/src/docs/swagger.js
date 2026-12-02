@@ -23,6 +23,7 @@ const definition = {
   tags: [
     { name: 'Health', description: "État de l'API et de la base" },
     { name: 'Auth', description: 'Connexion, profil et mot de passe' },
+    { name: 'Levels', description: 'Les 3 niveaux de formation et leurs tarifs' },
   ],
   components: {
     securitySchemes: {
@@ -93,6 +94,28 @@ const definition = {
             example: 'NouveauMdp2',
           },
           confirmPassword: { type: 'string', format: 'password', example: 'NouveauMdp2' },
+        },
+      },
+      Level: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345601' },
+          number: { type: 'integer', enum: [1, 2, 3], example: 1 },
+          title: { type: 'string', example: 'Débutant' },
+          description: { type: 'string', example: 'Les bases des marchés financiers et du trading.' },
+          price: { type: 'number', description: 'Tarif du niveau (strictement positif)', example: 290 },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      LevelInput: {
+        type: 'object',
+        description: 'Mise à jour partielle : au moins un champ. Le numéro du niveau ne peut pas être modifié.',
+        minProperties: 1,
+        properties: {
+          title: { type: 'string', maxLength: 100, example: 'Débutant' },
+          description: { type: 'string', maxLength: 1000, example: 'Les bases du trading, sans prérequis.' },
+          price: { type: 'number', exclusiveMinimum: true, minimum: 0, example: 290 },
         },
       },
       Me: {
