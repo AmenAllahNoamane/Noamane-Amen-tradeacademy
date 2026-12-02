@@ -2,6 +2,10 @@
 // swagger-jsdoc assemble cette base + les blocs @openapi écrits au-dessus des routes.
 import swaggerJsdoc from 'swagger-jsdoc';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+
+// Version de l'API lue dans backend/package.json (une seule source de vérité).
+const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 // Chemin absolu des fichiers de routes (fonctionne quel que soit le dossier de lancement).
 // Les antislashs Windows sont remplacés par des / car le motif glob les exige.
@@ -11,15 +15,40 @@ const definition = {
   openapi: '3.0.3',
   info: {
     title: 'TradeAcademy API',
-    version: '1.0.0',
-    description:
-      "API REST de la plateforme de formation au trading TradeAcademy. " +
-      "Les routes protégées attendent l'en-tête `Authorization: Bearer <jeton>` obtenu via POST /auth/login. " +
-      "Tant qu'un utilisateur a un mot de passe temporaire (`mustChangePassword`), toutes les routes protégées " +
-      "sauf GET /auth/me et POST /auth/change-password répondent 403 avec `code: MUST_CHANGE_PASSWORD`.",
+    version: pkg.version, // même version que backend/package.json
+    // Texte affiché en haut de Swagger UI (Markdown : ** = gras, ` = code, - = liste).
+    description: [
+      'API REST de la plateforme de formation au trading TradeAcademy (aucun paiement en ligne : ' +
+        "le visiteur envoie une demande, l'administrateur crée le compte et attribue le niveau).",
+      '',
+      "**Authentification** — POST /auth/login renvoie un jeton JWT (durée limitée, 15 minutes par défaut). " +
+        "Les routes protégées attendent l'en-tête `Authorization: Bearer <jeton>` (bouton « Authorize »). " +
+        "Le compte est relu en base à chaque requête : un compte désactivé ou supprimé est refusé (401). " +
+        'Rôles : `ADMIN` (gestion) et `STUDENT` (apprenant) ; un rôle insuffisant donne 403.',
+      '',
+      "**Mot de passe temporaire** — un compte créé ou réinitialisé par l'administrateur reçoit un mot de passe " +
+        'temporaire, affiché une seule fois, et `mustChangePassword: true`. Tant qu’il n’est pas remplacé, ' +
+        'toutes les routes protégées sauf GET /auth/me et POST /auth/change-password répondent 403 avec ' +
+        '`code: MUST_CHANGE_PASSWORD`.',
+      '',
+      '**Accès aux contenus** — compte actif et non supprimé, inscription non expirée et niveau acquis ≥ niveau ' +
+        'de la formation (accès cumulatif). Sinon 403 avec `code: LEVEL_LOCKED` ou `ENROLLMENT_EXPIRED`.',
+      '',
+      '**Jeton de média** — la balise `<video>` ne peut pas envoyer d’en-tête Authorization : ' +
+        'GET /lessons/{id}/media-token renvoie un JWT séparé (type « media », 5 minutes, une seule leçon), ' +
+        'passé en `?token=` aux routes /media. Ce jeton est refusé sur toutes les autres routes.',
+      '',
+      '**Format des erreurs** — toujours `{ message, code?, details? }` : `code` est un identifiant stable pour ' +
+        'le frontend, `details` donne les erreurs par champ `{ champ: message }`. Codes utilisés : ' +
+        '400 (données ou identifiant invalides), 401, 403, 404, 409 (conflit), 413 (fichier trop volumineux), ' +
+        '416 (plage vidéo invalide), 429 (trop de requêtes).',
+      '',
+      '**Limites de débit** — POST /auth/login : 5 tentatives par adresse IP / 15 minutes ; ' +
+        'POST /contact-requests : 5 envois par adresse IP / heure (429 au-delà).',
+    ].join('\n'),
   },
   servers: [{ url: '/api' }],
-  // Groupes affichés dans l'interface (les autres ressources seront ajoutées avec leurs routes).
+  // Groupes affichés dans l'interface, dans cet ordre.
   tags: [
     { name: 'Health', description: "État de l'API et de la base" },
     { name: 'Auth', description: 'Connexion, profil et mot de passe' },
