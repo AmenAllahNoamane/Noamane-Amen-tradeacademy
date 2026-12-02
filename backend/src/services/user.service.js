@@ -39,7 +39,8 @@ export async function isEmailAvailable(email, excludeId) {
 // - inactive : compte désactivé par l'admin ;
 // - expired  : compte actif mais inscription la plus récente expirée ;
 // - active   : compte actif, inscription en cours (ou pas encore d'inscription).
-function computeStatus(user, enrollment) {
+// Exportée : réutilisée par stats.service (compteurs du tableau de bord).
+export function computeStatus(user, enrollment) {
   if (!user.isActive) return 'inactive';
   if (enrollment && enrollment.isExpired) return 'expired';
   return 'active';

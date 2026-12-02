@@ -132,11 +132,16 @@ router.get('/:id/media-token', requireAuth(), mediaController.createToken);
  *             example: { message: 'Valeur invalide pour le champ « _id »' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       403:
- *         description: Rôle apprenant requis, ou contenu verrouillé (code LEVEL_LOCKED / ENROLLMENT_EXPIRED)
+ *         description: >
+ *           Rôle apprenant requis, contenu verrouillé (code LEVEL_LOCKED / ENROLLMENT_EXPIRED)
+ *           ou mot de passe temporaire à changer (code MUST_CHANGE_PASSWORD)
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
- *             example: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' }
+ *             examples:
+ *               niveau: { summary: 'Niveau insuffisant', value: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' } }
+ *               role: { summary: 'Rôle apprenant requis', value: { message: 'Accès refusé' } }
+ *               motDePasse: { summary: 'Mot de passe temporaire', value: { message: 'Vous devez changer votre mot de passe', code: 'MUST_CHANGE_PASSWORD' } }
  *       404:
  *         description: Leçon introuvable, ou formation non publiée
  *         content:
@@ -177,11 +182,16 @@ router.post('/:id/complete', requireAuth(), requireRole('STUDENT'), progressCont
  *             example: { message: 'Valeur invalide pour le champ « _id »' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       403:
- *         description: Rôle apprenant requis, ou contenu verrouillé (code LEVEL_LOCKED / ENROLLMENT_EXPIRED)
+ *         description: >
+ *           Rôle apprenant requis, contenu verrouillé (code LEVEL_LOCKED / ENROLLMENT_EXPIRED)
+ *           ou mot de passe temporaire à changer (code MUST_CHANGE_PASSWORD)
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
- *             example: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' }
+ *             examples:
+ *               niveau: { summary: 'Niveau insuffisant', value: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' } }
+ *               role: { summary: 'Rôle apprenant requis', value: { message: 'Accès refusé' } }
+ *               motDePasse: { summary: 'Mot de passe temporaire', value: { message: 'Vous devez changer votre mot de passe', code: 'MUST_CHANGE_PASSWORD' } }
  *       404:
  *         description: Leçon introuvable, ou formation non publiée
  *         content:

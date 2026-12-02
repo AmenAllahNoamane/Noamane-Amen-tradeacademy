@@ -10,6 +10,7 @@ import lessonRoutes from './lesson.routes.js';
 import mediaRoutes from './media.routes.js';
 import progressRoutes from './progress.routes.js';
 import contactRequestRoutes from './contactRequest.routes.js';
+import statsRoutes from './stats.routes.js';
 
 const router = Router();
 
@@ -51,5 +52,6 @@ router.use('/lessons', lessonRoutes);
 router.use('/media', mediaRoutes);
 router.use('/progress', progressRoutes);
 router.use('/contact-requests', contactRequestRoutes);
+router.use('/stats', statsRoutes);
 
 export default router;

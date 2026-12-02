@@ -1,0 +1,38 @@
+// Route des statistiques du tableau de bord (F09), montée sur /api/stats.
+// Réservée à l'administrateur : requireAuth() puis requireRole('ADMIN').
+import { Router } from 'express';
+import * as controller from '../controllers/stats.controller.js';
+import { requireAuth, requireRole } from '../middlewares/auth.js';
+
+const router = Router();
+
+/**
+ * @openapi
+ * /stats:
+ *   get:
+ *     tags: [Stats]
+ *     summary: Statistiques du tableau de bord administrateur
+ *     description: >
+ *       Réservé à l'administrateur (F09). Compteurs calculés à la demande, apprenants supprimés exclus partout.
+ *       `students` : apprenants non supprimés répartis par statut, avec la même règle que GET /users
+ *       (`inactive` = compte désactivé ; `expired` = compte actif mais inscription la plus récente expirée ;
+ *       `active` = sinon, y compris un apprenant sans inscription). `studentsByLevel` : nombre d'apprenants
+ *       selon le niveau de leur inscription la plus récente (date de fin la plus lointaine), quel que soit
+ *       leur statut — même règle que le filtre `level` de GET /users ; les 3 niveaux sont toujours présents.
+ *       `videos` = nombre de leçons ayant une vidéo (une vidéo au plus par leçon). `latestEnrollments` :
+ *       les 5 inscriptions créées le plus récemment ; `latestContactRequests` : les 5 dernières demandes reçues.
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Statistiques du tableau de bord
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/StatsResponse' }
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/AdminOnly'
+ */
+router.get('/', requireAuth(), requireRole('ADMIN'), controller.getStats);
+
+export default router;
