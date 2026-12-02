@@ -8,7 +8,27 @@ const router = Router();
 // Libellés lisibles pour mongoose.connection.readyState (0, 1, 2, 3).
 const DB_STATES = ['disconnected', 'connected', 'connecting', 'disconnecting'];
 
-// Route de santé : permet de vérifier que l'API et la base répondent.
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     tags: [Health]
+ *     summary: État de l'API
+ *     description: Route publique qui vérifie que l'API répond et indique l'état de la connexion MongoDB.
+ *     responses:
+ *       200:
+ *         description: L'API fonctionne
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status: { type: string, example: ok }
+ *                 db:
+ *                   type: string
+ *                   enum: [disconnected, connected, connecting, disconnecting, unknown]
+ *                   example: connected
+ */
 router.get('/health', (req, res) => {
   const state = DB_STATES[mongoose.connection.readyState] || 'unknown';
   res.json({ status: 'ok', db: state });

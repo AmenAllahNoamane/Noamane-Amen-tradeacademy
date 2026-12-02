@@ -3,7 +3,9 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { env } from './config/env.js';
+import swaggerUi from 'swagger-ui-express';
 import routes from './routes/index.js';
+import { swaggerSpec } from './docs/swagger.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
@@ -25,6 +27,9 @@ app.use(express.json({ limit: '1mb' }));
 
 // Toutes les routes de l'API sont préfixées par /api.
 app.use('/api', routes);
+
+// Documentation interactive de l'API : http://localhost:5000/swagger
+app.use('/swagger', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Toujours en dernier : route inconnue (404) puis gestion centralisée des erreurs.
 app.use(notFound);
