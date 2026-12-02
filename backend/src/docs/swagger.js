@@ -27,10 +27,32 @@ const definition = {
     { name: 'Courses', description: 'Formations rattachées à un niveau' },
     { name: 'Users', description: 'Gestion des apprenants par l\'administrateur' },
     { name: 'Enrollments', description: 'Inscriptions des apprenants : niveau, durée, renouvellement' },
+    { name: 'Modules', description: "Modules (chapitres) d'une formation et leur ordre" },
   ],
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+    },
+    // Réponses identiques sur de nombreuses routes, référencées par $ref: '#/components/responses/...'.
+    responses: {
+      Unauthorized: {
+        description: 'Jeton absent, invalide ou expiré (ou compte désactivé)',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/Error' },
+            example: { message: 'Authentification requise' },
+          },
+        },
+      },
+      AdminOnly: {
+        description: 'Rôle administrateur requis (ou mot de passe temporaire à changer)',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/Error' },
+            example: { message: 'Accès refusé' },
+          },
+        },
+      },
     },
     schemas: {
       Error: {
@@ -353,6 +375,86 @@ const definition = {
           description: { type: 'string', maxLength: 2000, example: 'Chandeliers japonais et tendances.' },
           level: { type: 'integer', enum: [1, 2, 3], description: 'Numéro du niveau', example: 1 },
           isPublished: { type: 'boolean', default: false, example: true },
+        },
+      },
+      Module: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345701' },
+          course: { type: 'string', description: 'Identifiant de la formation', example: '665f1c2e9b1d4a0012345690' },
+          title: { type: 'string', example: 'Les chandeliers japonais' },
+          order: { type: 'integer', minimum: 1, description: "Ordre d'affichage dans la formation", example: 1 },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      ModuleInput: {
+        type: 'object',
+        required: ['title'],
+        properties: {
+          title: { type: 'string', maxLength: 150, example: 'Les chandeliers japonais' },
+          order: {
+            type: 'integer',
+            minimum: 1,
+            description: 'Création uniquement, facultatif : par défaut le module est placé à la fin',
+            example: 3,
+          },
+        },
+      },
+      LessonSummary: {
+        type: 'object',
+        description:
+          'Leçon dans la liste des modules. Les chemins de fichiers (videoPath, pdfPath) et la description ' +
+          "ne sont renvoyés qu'à l'administrateur ; completed n'est présent que pour un apprenant.",
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345801' },
+          title: { type: 'string', example: 'Anatomie d’une bougie' },
+          durationSeconds: { type: 'integer', example: 480 },
+          order: { type: 'integer', example: 1 },
+          hasVideo: { type: 'boolean', example: true },
+          hasPdf: { type: 'boolean', example: false },
+          completed: { type: 'boolean', description: 'Apprenant uniquement', example: false },
+          description: { type: 'string', description: 'Administrateur uniquement' },
+          videoPath: { type: 'string', nullable: true, description: 'Administrateur uniquement', example: 'videos/665f...-1733130000000.mp4' },
+          pdfPath: { type: 'string', nullable: true, description: 'Administrateur uniquement', example: null },
+        },
+      },
+      ModuleWithLessons: {
+        allOf: [
+          { $ref: '#/components/schemas/Module' },
+          {
+            type: 'object',
+            properties: {
+              lessons: {
+                type: 'array',
+                description: 'Leçons du module triées par ordre',
+                items: { $ref: '#/components/schemas/LessonSummary' },
+              },
+            },
+          },
+        ],
+      },
+      CourseModules: {
+        type: 'object',
+        description: 'Formation (avec isLocked pour un apprenant) et ses modules',
+        properties: {
+          course: { $ref: '#/components/schemas/Course' },
+          modules: { type: 'array', items: { $ref: '#/components/schemas/ModuleWithLessons' } },
+        },
+      },
+      ReorderInput: {
+        type: 'object',
+        description:
+          "Nouvel ordre : TOUS les identifiants des éléments (modules d'une formation ou leçons d'un module), " +
+          'chacun une seule fois. Le premier reçoit l’ordre 1, le deuxième l’ordre 2, etc. ' +
+          'Utiliser moduleIds pour les modules et lessonIds pour les leçons.',
+        properties: {
+          moduleIds: {
+            type: 'array',
+            items: { type: 'string' },
+            example: ['665f1c2e9b1d4a0012345702', '665f1c2e9b1d4a0012345701'],
+          },
+          lessonIds: { type: 'array', items: { type: 'string' } },
         },
       },
       Me: {

@@ -5,6 +5,7 @@ import authRoutes from './auth.routes.js';
 import levelRoutes from './level.routes.js';
 import courseRoutes from './course.routes.js';
 import userRoutes from './user.routes.js';
+import moduleRoutes from './module.routes.js';
 
 const router = Router();
 
@@ -41,5 +42,6 @@ router.use('/auth', authRoutes);
 router.use('/levels', levelRoutes);
 router.use('/courses', courseRoutes);
 router.use('/users', userRoutes);
+router.use('/modules', moduleRoutes);
 
 export default router;
