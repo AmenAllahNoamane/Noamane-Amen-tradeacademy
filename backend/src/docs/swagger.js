@@ -31,6 +31,10 @@ const definition = {
     { name: 'Lessons', description: "Leçons d'un module : lecture protégée, CRUD et ordre" },
     { name: 'Media', description: 'Vidéos et PDF des leçons : import (Multer) et lecture sécurisée par jeton' },
     { name: 'Progress', description: 'Progression des apprenants : leçons terminées, pourcentages, reprise' },
+    {
+      name: 'ContactRequests',
+      description: "Demandes d'inscription envoyées depuis la vitrine et leur traitement par l'administrateur",
+    },
   ],
   components: {
     securitySchemes: {
@@ -611,6 +615,68 @@ const definition = {
             example: ['665f1c2e9b1d4a0012345702', '665f1c2e9b1d4a0012345701'],
           },
           lessonIds: { type: 'array', items: { type: 'string' } },
+        },
+      },
+      ContactRequest: {
+        type: 'object',
+        description: "Demande d'inscription envoyée par un visiteur",
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345800' },
+          fullName: { type: 'string', example: 'Ali Ben Salah' },
+          email: { type: 'string', format: 'email', example: 'ali@example.com' },
+          phone: { type: 'string', description: 'Enregistré sans espaces', example: '+21620123456' },
+          desiredLevel: { type: 'integer', enum: [1, 2, 3], example: 2 },
+          message: { type: 'string', example: 'Bonjour, je souhaite suivre le niveau intermédiaire.' },
+          status: {
+            type: 'string',
+            enum: ['NEW', 'IN_PROGRESS', 'ACCEPTED', 'REJECTED'],
+            description:
+              'NEW = nouvelle demande ; IN_PROGRESS = en cours de traitement ; ' +
+              'ACCEPTED = inscription confirmée hors plateforme ; REJECTED = demande refusée',
+            example: 'NEW',
+          },
+          handledAt: {
+            type: 'string',
+            format: 'date-time',
+            nullable: true,
+            description: 'Date du dernier changement de statut (null tant que la demande n’a pas été traitée)',
+            example: null,
+          },
+          user: {
+            type: 'object',
+            nullable: true,
+            description: 'Compte apprenant créé depuis cette demande (peuplé ; null si aucun compte créé)',
+            properties: {
+              _id: { type: 'string', example: '665f1c2e9b1d4a0012345678' },
+              email: { type: 'string', format: 'email', example: 'ali@example.com' },
+              firstName: { type: 'string', example: 'Ali' },
+              lastName: { type: 'string', example: 'Ben Salah' },
+            },
+            example: null,
+          },
+          createdAt: { type: 'string', format: 'date-time', description: "Date d'envoi de la demande" },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      ContactRequestInput: {
+        type: 'object',
+        description: 'Formulaire public de demande d’inscription.',
+        required: ['fullName', 'email', 'phone', 'desiredLevel'],
+        properties: {
+          fullName: { type: 'string', minLength: 2, maxLength: 80, description: 'Nom et prénom', example: 'Ali Ben Salah' },
+          email: { type: 'string', format: 'email', example: 'ali@example.com' },
+          phone: {
+            type: 'string',
+            description: '+216 suivi de 8 chiffres ou +33 suivi de 9 chiffres ; espaces tolérés',
+            example: '+216 20 123 456',
+          },
+          desiredLevel: { type: 'integer', enum: [1, 2, 3], description: 'Numéro du niveau souhaité', example: 2 },
+          message: { type: 'string', maxLength: 1000, description: 'Facultatif', example: 'Disponible le soir.' },
+          website: {
+            type: 'string',
+            description: 'Pot de miel anti-robot : champ caché du formulaire, doit rester vide ou absent',
+            example: '',
+          },
         },
       },
       Me: {
