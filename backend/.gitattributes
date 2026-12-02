@@ -1,0 +1,3 @@
+# Fichiers binaires : Git ne doit jamais modifier leurs fins de ligne (sinon un PDF est corrompu).
+*.pdf binary
+*.mp4 binary
