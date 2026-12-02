@@ -196,6 +196,29 @@ const definition = {
           isActive: { type: 'boolean', description: 'false = compte désactivé (connexion refusée)', example: false },
         },
       },
+      EnrollmentInput: {
+        type: 'object',
+        description: "Correction de l'inscription actuelle : au moins un champ. endDate est toujours recalculée.",
+        minProperties: 1,
+        properties: {
+          level: { type: 'integer', enum: [1, 2, 3], description: 'Numéro du niveau acquis', example: 2 },
+          startDate: { type: 'string', format: 'date', example: '2026-12-02' },
+          durationMonths: { type: 'integer', enum: [6, 12], example: 12 },
+        },
+      },
+      RenewInput: {
+        type: 'object',
+        required: ['durationMonths'],
+        properties: {
+          durationMonths: { type: 'integer', enum: [6, 12], description: 'Durée de la nouvelle période', example: 6 },
+          level: {
+            type: 'integer',
+            enum: [1, 2, 3],
+            description: "Nouveau niveau (facultatif : niveau actuel par défaut ; obligatoire si l'apprenant n'a aucune inscription)",
+            example: 3,
+          },
+        },
+      },
       TemporaryPasswordResponse: {
         type: 'object',
         properties: {

@@ -10,9 +10,11 @@ function addMonths(date, months) {
   return result;
 }
 
-// Historique des renouvellements (sous-document, sans _id propre).
+// Historique des renouvellements (sous-document, sans _id propre) :
+// chaque entrée archive une période terminée ou remplacée de l'inscription.
 const renewalSchema = new mongoose.Schema(
   {
+    level: { type: mongoose.Schema.Types.ObjectId, ref: 'Level' }, // niveau de la période archivée
     startDate: { type: Date, required: true },
     durationMonths: { type: Number, enum: DURATIONS, required: true },
     endDate: { type: Date, required: true },

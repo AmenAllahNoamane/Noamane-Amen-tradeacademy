@@ -11,6 +11,8 @@ import {
   userQuerySchema,
   checkEmailQuerySchema,
 } from '../validators/user.schemas.js';
+import * as enrollmentController from '../controllers/enrollment.controller.js';
+import { enrollmentUpdateSchema, renewSchema } from '../validators/enrollment.schemas.js';
 
 const router = Router();
 
@@ -408,5 +410,140 @@ router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
  *             example: { message: 'Apprenant introuvable' }
  */
 router.post('/:id/reset-password', requireAuth(), requireRole('ADMIN'), controller.resetPassword);
+
+/**
+ * @openapi
+ * /users/{id}/enrollment:
+ *   put:
+ *     tags: [Enrollments]
+ *     summary: Modifier l'inscription actuelle d'un apprenant
+ *     description: >
+ *       Réservé à l'administrateur. Corrige l'inscription la plus récente : niveau acquis, date de début
+ *       et/ou durée (6 ou 12 mois). La date de fin est recalculée automatiquement.
+ *       Il s'agit d'une correction : aucune entrée n'est ajoutée à l'historique `renewals`
+ *       (pour prolonger l'accès, utiliser POST /users/{id}/enrollment/renew).
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de l'apprenant
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/EnrollmentInput' }
+ *           example: { level: 2, durationMonths: 12 }
+ *     responses:
+ *       200:
+ *         description: Inscription modifiée (endDate recalculée)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Enrollment' }
+ *       400:
+ *         description: Données invalides ou identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Données invalides', details: { durationMonths: 'La durée doit être de 6 ou 12 mois' } }
+ *       401:
+ *         description: Jeton absent, invalide ou expiré
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Authentification requise' }
+ *       403:
+ *         description: Rôle administrateur requis (ou mot de passe temporaire à changer)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Accès refusé' }
+ *       404:
+ *         description: Apprenant introuvable, ou apprenant sans aucune inscription
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: "Cet apprenant n'a aucune inscription" }
+ */
+router.put(
+  '/:id/enrollment',
+  requireAuth(),
+  requireRole('ADMIN'),
+  validate(enrollmentUpdateSchema),
+  enrollmentController.updateCurrent,
+);
+
+/**
+ * @openapi
+ * /users/{id}/enrollment/renew:
+ *   post:
+ *     tags: [Enrollments]
+ *     summary: Renouveler l'accès d'un apprenant
+ *     description: >
+ *       Réservé à l'administrateur. Ajoute une nouvelle période de 6 ou 12 mois :
+ *       si l'inscription actuelle est encore valide, la nouvelle période démarre à sa date de fin
+ *       (aucun jour perdu) ; si elle est expirée, elle démarre aujourd'hui.
+ *       L'ancienne période (niveau, dates, durée) est archivée dans `renewals`, puis l'inscription est
+ *       mise à jour (niveau inchangé si `level` est absent). La progression de l'apprenant n'est jamais modifiée.
+ *       Si l'apprenant n'a encore aucune inscription, une première inscription est créée (201) :
+ *       `level` est alors obligatoire.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de l'apprenant
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/RenewInput' }
+ *     responses:
+ *       200:
+ *         description: Inscription renouvelée (ancienne période ajoutée à `renewals`)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Enrollment' }
+ *       201:
+ *         description: Aucune inscription n'existait, une première inscription a été créée
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Enrollment' }
+ *       400:
+ *         description: Données invalides (durée, niveau, ou niveau manquant pour une première inscription)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example:
+ *               message: 'Données invalides'
+ *               details: { level: "Le niveau est obligatoire : cet apprenant n'a encore aucune inscription" }
+ *       401:
+ *         description: Jeton absent, invalide ou expiré
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Authentification requise' }
+ *       403:
+ *         description: Rôle administrateur requis (ou mot de passe temporaire à changer)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Accès refusé' }
+ *       404:
+ *         description: Apprenant introuvable (inexistant, supprimé ou administrateur)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Apprenant introuvable' }
+ */
+router.post(
+  '/:id/enrollment/renew',
+  requireAuth(),
+  requireRole('ADMIN'),
+  validate(renewSchema),
+  enrollmentController.renew,
+);
 
 export default router;

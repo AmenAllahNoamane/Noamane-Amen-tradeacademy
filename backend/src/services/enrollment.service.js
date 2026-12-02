@@ -4,6 +4,7 @@
 // Rappel : la date de fin (endDate) est toujours calculée par le hook du modèle Enrollment.
 import { Enrollment, Level } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
+import { getCurrentEnrollment } from './access.service.js';
 
 // Champs du niveau renvoyés avec chaque inscription.
 const LEVEL_FIELDS = 'number title';
@@ -63,4 +64,80 @@ export async function getLatestEnrollments(userIds) {
     }
   }
   return latestByUser;
+}
+
+// Inscription la plus récente d'un apprenant, sinon 404.
+async function getCurrentOrFail(userId) {
+  const enrollment = await getCurrentEnrollment(userId);
+  if (!enrollment) {
+    throw new ApiError(404, "Cet apprenant n'a aucune inscription");
+  }
+  return enrollment;
+}
+
+// Modifie l'inscription la plus récente (niveau, date de début, durée).
+// C'est une CORRECTION : on ne crée pas d'entrée d'historique (contrairement au renouvellement).
+export async function updateCurrentEnrollment(userId, data) {
+  const enrollment = await getCurrentOrFail(userId);
+
+  if (data.level !== undefined) {
+    const level = await findLevelByNumber(data.level);
+    enrollment.level = level._id;
+  }
+  if (data.startDate !== undefined) enrollment.startDate = data.startDate;
+  if (data.durationMonths !== undefined) enrollment.durationMonths = data.durationMonths;
+
+  await enrollment.save(); // le hook pre('validate') recalcule endDate
+  await enrollment.populate('level', LEVEL_FIELDS);
+  return formatEnrollment(enrollment);
+}
+
+// Renouvelle l'accès d'un apprenant. data = { durationMonths, level? }.
+// Renvoie { enrollment, created } : created = true si une première inscription a été créée.
+//
+// Choix : on MET À JOUR l'inscription existante au lieu d'en créer une nouvelle.
+// - le modèle prévoit déjà un historique `renewals` (cahier des charges : « historique des
+//   renouvellements ») : l'ancienne période y est archivée avant d'être remplacée ;
+// - l'apprenant garde UNE inscription « courante », lue simplement par access.service ;
+// - la progression (collection progress) est liée à l'apprenant et aux leçons, pas à
+//   l'inscription : elle n'est jamais modifiée ici.
+export async function renewEnrollment(userId, data) {
+  const current = await getCurrentEnrollment(userId);
+
+  // Aucune inscription : le renouvellement crée la première ; le niveau est alors obligatoire.
+  if (!current) {
+    if (data.level === undefined) {
+      throw new ApiError(400, 'Données invalides', {
+        level: "Le niveau est obligatoire : cet apprenant n'a encore aucune inscription",
+      });
+    }
+    const enrollment = await createEnrollment(userId, { level: data.level, durationMonths: data.durationMonths });
+    return { enrollment, created: true };
+  }
+
+  // Encore valide → la nouvelle période commence à la fin de l'actuelle (aucun jour perdu) ;
+  // expirée → elle commence aujourd'hui.
+  const now = new Date();
+  const newStartDate = current.endDate > now ? current.endDate : now;
+
+  // 1. On archive la période actuelle dans l'historique.
+  current.renewals.push({
+    level: current.level._id,
+    startDate: current.startDate,
+    durationMonths: current.durationMonths,
+    endDate: current.endDate,
+    renewedAt: now,
+  });
+
+  // 2. On applique la nouvelle période (niveau inchangé si non précisé).
+  if (data.level !== undefined) {
+    const level = await findLevelByNumber(data.level);
+    current.level = level._id;
+  }
+  current.startDate = newStartDate;
+  current.durationMonths = data.durationMonths;
+
+  await current.save(); // endDate recalculée par le hook du modèle
+  await current.populate('level', LEVEL_FIELDS);
+  return { enrollment: formatEnrollment(current), created: false };
 }
