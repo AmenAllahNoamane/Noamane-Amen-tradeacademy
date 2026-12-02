@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
+import { notFound } from './middlewares/notFound.js';
+import { errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
@@ -24,5 +26,9 @@ app.get('/api/health', (req, res) => {
   const state = DB_STATES[mongoose.connection.readyState] || 'unknown';
   res.json({ status: 'ok', db: state });
 });
+
+// Toujours en dernier : route inconnue (404) puis gestion centralisée des erreurs.
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
