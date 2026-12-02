@@ -1,0 +1,126 @@
+// Configuration de la documentation OpenAPI (Swagger), affichée sur /swagger.
+// swagger-jsdoc assemble cette base + les blocs @openapi écrits au-dessus des routes.
+import swaggerJsdoc from 'swagger-jsdoc';
+import { fileURLToPath } from 'node:url';
+
+// Chemin absolu des fichiers de routes (fonctionne quel que soit le dossier de lancement).
+// Les antislashs Windows sont remplacés par des / car le motif glob les exige.
+const routesGlob = fileURLToPath(new URL('../routes/*.js', import.meta.url)).replace(/\\/g, '/');
+
+const definition = {
+  openapi: '3.0.3',
+  info: {
+    title: 'TradeAcademy API',
+    version: '1.0.0',
+    description:
+      "API REST de la plateforme de formation au trading TradeAcademy. " +
+      "Les routes protégées attendent l'en-tête `Authorization: Bearer <jeton>` obtenu via POST /auth/login. " +
+      "Tant qu'un utilisateur a un mot de passe temporaire (`mustChangePassword`), toutes les routes protégées " +
+      "sauf GET /auth/me et POST /auth/change-password répondent 403 avec `code: MUST_CHANGE_PASSWORD`.",
+  },
+  servers: [{ url: '/api' }],
+  // Groupes affichés dans l'interface (les autres ressources seront ajoutées avec leurs routes).
+  tags: [
+    { name: 'Health', description: "État de l'API et de la base" },
+    { name: 'Auth', description: 'Connexion, profil et mot de passe' },
+  ],
+  components: {
+    securitySchemes: {
+      bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+    },
+    schemas: {
+      Error: {
+        type: 'object',
+        required: ['message'],
+        properties: {
+          message: { type: 'string', example: 'Données invalides' },
+          code: {
+            type: 'string',
+            description: 'Code stable destiné au frontend (facultatif)',
+            example: 'MUST_CHANGE_PASSWORD',
+          },
+          details: {
+            type: 'object',
+            description: 'Erreurs par champ (facultatif)',
+            additionalProperties: true,
+            example: { email: "Format d'e-mail invalide" },
+          },
+        },
+      },
+      User: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345678' },
+          firstName: { type: 'string', example: 'Sara' },
+          lastName: { type: 'string', example: 'Benali' },
+          email: { type: 'string', format: 'email', example: 'sara@example.com' },
+          phone: { type: 'string', example: '+216 20 000 000' },
+          role: { type: 'string', enum: ['ADMIN', 'STUDENT'], example: 'STUDENT' },
+          isActive: { type: 'boolean', example: true },
+          mustChangePassword: { type: 'boolean', example: false },
+          deletedAt: { type: 'string', format: 'date-time', nullable: true, example: null },
+          lastLessonViewed: { type: 'string', nullable: true, example: null },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      LoginInput: {
+        type: 'object',
+        required: ['email', 'password'],
+        properties: {
+          email: { type: 'string', format: 'email', example: 'sara@example.com' },
+          password: { type: 'string', format: 'password', example: 'MotDePasse1' },
+        },
+      },
+      LoginResponse: {
+        type: 'object',
+        properties: {
+          token: { type: 'string', description: "Jeton JWT d'accès", example: 'eyJhbGciOiJIUzI1NiIs...' },
+          user: { $ref: '#/components/schemas/User' },
+        },
+      },
+      ChangePasswordInput: {
+        type: 'object',
+        required: ['currentPassword', 'newPassword', 'confirmPassword'],
+        properties: {
+          currentPassword: { type: 'string', format: 'password', example: 'Temporaire1' },
+          newPassword: {
+            type: 'string',
+            format: 'password',
+            description: "8 caractères minimum, avec une majuscule, une minuscule et un chiffre ; différent de l'actuel",
+            example: 'NouveauMdp2',
+          },
+          confirmPassword: { type: 'string', format: 'password', example: 'NouveauMdp2' },
+        },
+      },
+      Me: {
+        type: 'object',
+        properties: {
+          user: { $ref: '#/components/schemas/User' },
+          enrollment: {
+            type: 'object',
+            nullable: true,
+            description: "Inscription la plus récente (null pour un administrateur ou un apprenant sans inscription)",
+            properties: {
+              _id: { type: 'string' },
+              level: {
+                type: 'object',
+                properties: {
+                  _id: { type: 'string' },
+                  number: { type: 'integer', example: 2 },
+                  title: { type: 'string', example: 'Intermédiaire' },
+                },
+              },
+              startDate: { type: 'string', format: 'date-time' },
+              durationMonths: { type: 'integer', enum: [6, 12], example: 6 },
+              endDate: { type: 'string', format: 'date-time' },
+              isExpired: { type: 'boolean', example: false },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+export const swaggerSpec = swaggerJsdoc({ definition, apis: [routesGlob] });
