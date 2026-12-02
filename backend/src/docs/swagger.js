@@ -41,8 +41,10 @@ const definition = {
           },
           details: {
             type: 'object',
-            description: 'Erreurs par champ (facultatif)',
-            additionalProperties: true,
+            description:
+              'Erreurs par champ (facultatif), toujours au format { champ: message } ' +
+              '(validation zod, validation Mongoose ou valeur déjà utilisée)',
+            additionalProperties: { type: 'string' },
             example: { email: "Format d'e-mail invalide" },
           },
         },
