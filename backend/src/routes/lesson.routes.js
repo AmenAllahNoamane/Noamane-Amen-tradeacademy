@@ -8,6 +8,7 @@ import { validate } from '../middlewares/validate.js';
 import { lessonUpdateSchema } from '../validators/lesson.schemas.js';
 import * as mediaController from '../controllers/media.controller.js';
 import { uploadVideo, uploadPdf } from '../middlewares/upload.js';
+import * as progressController from '../controllers/progress.controller.js';
 
 const router = Router();
 
@@ -95,6 +96,100 @@ router.get('/:id', requireAuth(), controller.getOne);
  *             example: { message: 'Leçon introuvable' }
  */
 router.get('/:id/media-token', requireAuth(), mediaController.createToken);
+
+// ---------------------------------------------------------------------------
+// Progression de l'apprenant sur la leçon
+// ---------------------------------------------------------------------------
+
+/**
+ * @openapi
+ * /lessons/{id}/complete:
+ *   post:
+ *     tags: [Progress]
+ *     summary: Marquer une leçon comme terminée
+ *     description: >
+ *       Réservé à un apprenant, avec les mêmes vérifications d'accès que GET /lessons/{id}
+ *       (formation publiée, inscription non expirée, niveau suffisant).
+ *       Enregistre completed = true et la date (completedAt). Peut être rappelé sans effet de bord.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la leçon
+ *     responses:
+ *       200:
+ *         description: Ligne de progression à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Progress' }
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403:
+ *         description: Rôle apprenant requis, ou contenu verrouillé (code LEVEL_LOCKED / ENROLLMENT_EXPIRED)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' }
+ *       404:
+ *         description: Leçon introuvable, ou formation non publiée
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Leçon introuvable' }
+ */
+router.post('/:id/complete', requireAuth(), requireRole('STUDENT'), progressController.complete);
+
+/**
+ * @openapi
+ * /lessons/{id}/complete:
+ *   delete:
+ *     tags: [Progress]
+ *     summary: Annuler « leçon terminée »
+ *     description: >
+ *       Réservé à un apprenant, avec les mêmes vérifications d'accès que GET /lessons/{id}
+ *       (formation publiée, inscription non expirée, niveau suffisant).
+ *       Remet completed à false et completedAt à null.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la leçon
+ *     responses:
+ *       200:
+ *         description: Ligne de progression à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Progress' }
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403:
+ *         description: Rôle apprenant requis, ou contenu verrouillé (code LEVEL_LOCKED / ENROLLMENT_EXPIRED)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' }
+ *       404:
+ *         description: Leçon introuvable, ou formation non publiée
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Leçon introuvable' }
+ */
+router.delete('/:id/complete', requireAuth(), requireRole('STUDENT'), progressController.uncomplete);
 
 /**
  * @openapi

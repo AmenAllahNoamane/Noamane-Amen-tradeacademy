@@ -30,6 +30,7 @@ const definition = {
     { name: 'Modules', description: "Modules (chapitres) d'une formation et leur ordre" },
     { name: 'Lessons', description: "Leçons d'un module : lecture protégée, CRUD et ordre" },
     { name: 'Media', description: 'Vidéos et PDF des leçons : import (Multer) et lecture sécurisée par jeton' },
+    { name: 'Progress', description: 'Progression des apprenants : leçons terminées, pourcentages, reprise' },
   ],
   components: {
     securitySchemes: {
@@ -538,6 +539,62 @@ const definition = {
             nullable: true,
             description: 'URL relative du PDF (null si la leçon n’a pas de PDF)',
             example: null,
+          },
+        },
+      },
+      Progress: {
+        type: 'object',
+        description: "Progression d'un apprenant sur une leçon",
+        properties: {
+          _id: { type: 'string' },
+          user: { type: 'string', description: "Identifiant de l'apprenant" },
+          lesson: { type: 'string', description: 'Identifiant de la leçon' },
+          completed: { type: 'boolean', example: true },
+          completedAt: { type: 'string', format: 'date-time', nullable: true },
+          lastViewedAt: { type: 'string', format: 'date-time', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      ProgressSummary: {
+        type: 'object',
+        properties: {
+          courses: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                course: {
+                  type: 'object',
+                  properties: {
+                    _id: { type: 'string' },
+                    title: { type: 'string', example: 'Lire un graphique' },
+                    level: {
+                      type: 'object',
+                      properties: {
+                        _id: { type: 'string' },
+                        number: { type: 'integer', example: 1 },
+                        title: { type: 'string', example: 'Débutant' },
+                      },
+                    },
+                  },
+                },
+                completedLessons: { type: 'integer', example: 3 },
+                totalLessons: { type: 'integer', example: 4 },
+                percent: { type: 'integer', minimum: 0, maximum: 100, example: 75 },
+                isLocked: { type: 'boolean', description: "true si l'inscription a expiré", example: false },
+              },
+            },
+          },
+          lastLessonViewed: {
+            type: 'object',
+            nullable: true,
+            description: 'Dernière leçon consultée (reprise), null si aucune',
+            properties: {
+              _id: { type: 'string' },
+              title: { type: 'string', example: 'Identifier une tendance' },
+              courseId: { type: 'string' },
+            },
           },
         },
       },

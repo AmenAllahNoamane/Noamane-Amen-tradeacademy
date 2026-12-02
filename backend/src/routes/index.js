@@ -8,6 +8,7 @@ import userRoutes from './user.routes.js';
 import moduleRoutes from './module.routes.js';
 import lessonRoutes from './lesson.routes.js';
 import mediaRoutes from './media.routes.js';
+import progressRoutes from './progress.routes.js';
 
 const router = Router();
 
@@ -47,5 +48,6 @@ router.use('/users', userRoutes);
 router.use('/modules', moduleRoutes);
 router.use('/lessons', lessonRoutes);
 router.use('/media', mediaRoutes);
+router.use('/progress', progressRoutes);
 
 export default router;
