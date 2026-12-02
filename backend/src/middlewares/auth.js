@@ -44,6 +44,33 @@ export function requireAuth(options = { allowMustChangePassword: false }) {
   };
 }
 
+// Authentification FACULTATIVE, pour les routes publiques qui s'adaptent à l'utilisateur
+// (ex. catalogue : un visiteur voit les formations publiées, un apprenant voit aussi `isLocked`).
+// Jeton valide + compte actif → req.user ; sinon (pas de jeton, jeton invalide ou expiré,
+// compte désactivé, mot de passe temporaire) → on continue en anonyme, sans erreur.
+export async function optionalAuth(req, res, next) {
+  try {
+    const header = req.headers.authorization || '';
+    const [scheme, token] = header.split(' ');
+    if (scheme !== 'Bearer' || !token) return next(); // visiteur anonyme
+
+    let payload;
+    try {
+      payload = verifyAccessToken(token);
+    } catch {
+      return next(); // jeton invalide : on l'ignore
+    }
+
+    const user = await User.findById(payload.sub);
+    if (user && !user.deletedAt && user.isActive && !user.mustChangePassword) {
+      req.user = user;
+    }
+    next();
+  } catch (err) {
+    next(err); // erreur inattendue (ex. base indisponible)
+  }
+}
+
 // Vérifie le rôle de l'utilisateur connecté. À placer APRÈS requireAuth().
 // Exemple : router.post('/', requireAuth(), requireRole('ADMIN'), controller.create);
 export function requireRole(...roles) {
