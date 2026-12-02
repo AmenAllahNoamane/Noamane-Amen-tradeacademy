@@ -214,15 +214,7 @@ router.get('/:id', requireAuth(), requireRole('ADMIN'), controller.getOne);
  *         description: Apprenant et inscription créés
  *         content:
  *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 user: { $ref: '#/components/schemas/User' }
- *                 enrollment: { $ref: '#/components/schemas/Enrollment' }
- *                 temporaryPassword:
- *                   type: string
- *                   description: Mot de passe temporaire, affiché une seule fois à l'administrateur
- *                   example: 'k7Mx2pQa9RtZ'
+ *             schema: { $ref: '#/components/schemas/StudentCreatedResponse' }
  *       400:
  *         description: Données invalides
  *         content:

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { phoneSchema, emailSchema, objectIdSchema, dateSchema } from './common.schemas.js';
 import { levelNumberSchema, durationSchema } from './enrollment.schemas.js';
 
-// Prénom / nom : texte obligatoire de 1 à 50 caractères.
-function nameSchema(label) {
+// Prénom / nom : texte obligatoire de 1 à 50 caractères (réutilisé par les demandes de contact).
+export function nameSchema(label) {
   return z
     .string({ error: `Le ${label} est obligatoire` })
     .trim()
