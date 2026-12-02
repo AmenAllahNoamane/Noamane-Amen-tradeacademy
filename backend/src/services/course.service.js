@@ -6,18 +6,13 @@
 import { Course, Level, Module } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getAccessibleLevel } from './access.service.js';
+import { escapeRegex } from '../utils/regex.js';
 
 // Champs du niveau renvoyés avec chaque formation.
 const LEVEL_FIELDS = 'number title price';
 
 function isAdmin(user) {
   return Boolean(user) && user.role === 'ADMIN';
-}
-
-// Échappe les caractères spéciaux d'une expression régulière :
-// la recherche "C++" doit chercher le texte "C++", pas interpréter "+".
-function escapeRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // Convertit un numéro de niveau (1 à 3) en document Level.
