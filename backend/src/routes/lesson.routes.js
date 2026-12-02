@@ -6,6 +6,8 @@ import * as controller from '../controllers/lesson.controller.js';
 import { requireAuth, requireRole } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { lessonUpdateSchema } from '../validators/lesson.schemas.js';
+import * as mediaController from '../controllers/media.controller.js';
+import { uploadVideo, uploadPdf } from '../middlewares/upload.js';
 
 const router = Router();
 
@@ -106,8 +108,9 @@ router.put('/:id', requireAuth(), requireRole('ADMIN'), validate(lessonUpdateSch
  *     tags: [Lessons]
  *     summary: Supprimer une leçon
  *     description: >
- *       Réservé à l'administrateur. Supprime la leçon, les lignes de progression des apprenants
- *       qui la concernent, et efface la « dernière leçon vue » des apprenants qui pointaient vers elle.
+ *       Réservé à l'administrateur. Supprime la leçon, ses fichiers vidéo et PDF sur le disque,
+ *       les lignes de progression des apprenants qui la concernent, et efface la « dernière leçon vue »
+ *       des apprenants qui pointaient vers elle.
  *     security: [{ bearerAuth: [] }]
  *     parameters:
  *       - in: path
@@ -134,5 +137,217 @@ router.put('/:id', requireAuth(), requireRole('ADMIN'), validate(lessonUpdateSch
  *             example: { message: 'Leçon introuvable' }
  */
 router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
+
+// ---------------------------------------------------------------------------
+// Fichiers de la leçon (import Multer, administrateur)
+// ---------------------------------------------------------------------------
+
+/**
+ * @openapi
+ * /lessons/{id}/video:
+ *   post:
+ *     tags: [Media]
+ *     summary: Importer ou remplacer la vidéo d'une leçon
+ *     description: >
+ *       Réservé à l'administrateur. Envoi en multipart/form-data, un seul fichier dans le champ `video`.
+ *       MP4 uniquement, 500 Mo maximum. Le type MIME déclaré (video/mp4) puis les premiers octets réels
+ *       du fichier sont vérifiés côté serveur (boîte 'ftyp') ; un fichier invalide est supprimé.
+ *       Le fichier est stocké dans le dossier privé des médias sous un nom généré par le serveur
+ *       (jamais le nom d'origine) ; l'ancien fichier éventuel est supprimé.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la leçon
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [video]
+ *             properties:
+ *               video:
+ *                 type: string
+ *                 format: binary
+ *                 description: Fichier MP4 (500 Mo maximum)
+ *     responses:
+ *       200:
+ *         description: Fichier enregistré ; la leçon à jour (videoPath renseigné)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Lesson' }
+ *       400:
+ *         description: Aucun fichier, champ inattendu, type MIME refusé ou contenu qui n'est pas un MP4
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: "Le contenu du fichier n'est pas un MP4 valide" }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/AdminOnly' }
+ *       404:
+ *         description: Leçon introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Leçon introuvable' }
+ *       413:
+ *         description: Fichier trop volumineux
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Fichier trop volumineux : 500 Mo maximum' }
+ */
+router.post(
+  '/:id/video',
+  requireAuth(),
+  requireRole('ADMIN'),
+  mediaController.checkLessonExists,
+  uploadVideo,
+  mediaController.uploadVideo,
+);
+
+/**
+ * @openapi
+ * /lessons/{id}/video:
+ *   delete:
+ *     tags: [Media]
+ *     summary: Retirer la vidéo d'une leçon
+ *     description: Réservé à l'administrateur. Supprime le fichier du disque et remet videoPath à null.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la leçon
+ *     responses:
+ *       200:
+ *         description: Fichier retiré ; la leçon à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Lesson' }
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/AdminOnly' }
+ *       404:
+ *         description: Leçon introuvable, ou leçon sans fichier MP4
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Aucun fichier vidéo pour cette leçon' }
+ */
+router.delete('/:id/video', requireAuth(), requireRole('ADMIN'), mediaController.removeVideo);
+
+/**
+ * @openapi
+ * /lessons/{id}/pdf:
+ *   post:
+ *     tags: [Media]
+ *     summary: Importer ou remplacer le support PDF d'une leçon
+ *     description: >
+ *       Réservé à l'administrateur. Envoi en multipart/form-data, un seul fichier dans le champ `pdf`.
+ *       PDF uniquement, 20 Mo maximum. Le type MIME déclaré (application/pdf) puis les premiers octets réels
+ *       du fichier sont vérifiés côté serveur ('%PDF-') ; un fichier invalide est supprimé.
+ *       Le fichier est stocké dans le dossier privé des médias sous un nom généré par le serveur
+ *       (jamais le nom d'origine) ; l'ancien fichier éventuel est supprimé.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la leçon
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [pdf]
+ *             properties:
+ *               pdf:
+ *                 type: string
+ *                 format: binary
+ *                 description: Fichier PDF (20 Mo maximum)
+ *     responses:
+ *       200:
+ *         description: Fichier enregistré ; la leçon à jour (pdfPath renseigné)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Lesson' }
+ *       400:
+ *         description: Aucun fichier, champ inattendu, type MIME refusé ou contenu qui n'est pas un PDF
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: "Le contenu du fichier n'est pas un PDF valide" }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/AdminOnly' }
+ *       404:
+ *         description: Leçon introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Leçon introuvable' }
+ *       413:
+ *         description: Fichier trop volumineux
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Fichier trop volumineux : 20 Mo maximum' }
+ */
+router.post(
+  '/:id/pdf',
+  requireAuth(),
+  requireRole('ADMIN'),
+  mediaController.checkLessonExists,
+  uploadPdf,
+  mediaController.uploadPdf,
+);
+
+/**
+ * @openapi
+ * /lessons/{id}/pdf:
+ *   delete:
+ *     tags: [Media]
+ *     summary: Retirer le support PDF d'une leçon
+ *     description: Réservé à l'administrateur. Supprime le fichier du disque et remet pdfPath à null.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la leçon
+ *     responses:
+ *       200:
+ *         description: Fichier retiré ; la leçon à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Lesson' }
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/AdminOnly' }
+ *       404:
+ *         description: Leçon introuvable, ou leçon sans fichier PDF
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Aucun fichier PDF pour cette leçon' }
+ */
+router.delete('/:id/pdf', requireAuth(), requireRole('ADMIN'), mediaController.removePdf);
 
 export default router;

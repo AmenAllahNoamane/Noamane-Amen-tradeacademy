@@ -2,6 +2,7 @@
 import { Lesson, Module, Progress, User } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { nextOrder, reorderChildren } from '../utils/ordering.js';
+import { deleteMediaFile } from '../utils/mediaStorage.js';
 import { assertCanAccessLevel } from './access.service.js';
 import { getModuleOrFail } from './module.service.js';
 
@@ -131,10 +132,12 @@ export async function updateLesson(id, data) {
   return lesson;
 }
 
-// Suppression (ADMIN) : la leçon, ses lignes de progression,
+// Suppression (ADMIN) : la leçon, ses fichiers sur le disque, ses lignes de progression,
 // et la « dernière leçon vue » des apprenants qui pointaient vers elle.
 export async function deleteLesson(id) {
   const lesson = await getLessonOrFail(id);
+  await deleteMediaFile(lesson.videoPath);
+  await deleteMediaFile(lesson.pdfPath);
   await Progress.deleteMany({ lesson: lesson._id });
   await User.updateMany({ lastLessonViewed: lesson._id }, { lastLessonViewed: null });
   await lesson.deleteOne();

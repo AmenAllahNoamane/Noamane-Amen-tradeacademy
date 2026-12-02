@@ -2,6 +2,7 @@
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import app from './app.js';
+import { ensureMediaDirs } from './utils/mediaStorage.js';
 
 async function start() {
   try {
@@ -10,6 +11,10 @@ async function start() {
     console.error('[db] Connexion à MongoDB impossible :', err.message);
     process.exit(1);
   }
+
+  // Dossier privé des médias (videos/, pdfs/) : créé s'il n'existe pas.
+  await ensureMediaDirs();
+  console.log(`[media] Dossier des médias : ${env.mediaDir}`);
 
   const server = app.listen(env.port, () => {
     console.log(`[server] API démarrée sur http://localhost:${env.port}`);

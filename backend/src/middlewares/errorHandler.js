@@ -1,6 +1,8 @@
 // Middleware de gestion d'erreurs : traduit chaque type d'erreur en réponse JSON uniforme
 // { message, code?, details? }. Express le reconnaît grâce à ses 4 paramètres.
 import mongoose from 'mongoose';
+import multer from 'multer';
+import { MEDIA_TYPES } from './upload.js';
 import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
 
@@ -38,6 +40,22 @@ export function errorHandler(err, req, res, next) {
     details = {};
     for (const field of fields) {
       details[field] = 'Cette valeur est déjà utilisée';
+    }
+  } else if (err instanceof multer.MulterError) {
+    // Erreurs d'import de fichier levées par Multer (le fichier partiel est déjà supprimé par Multer).
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      status = 413; // Payload Too Large
+      const type = MEDIA_TYPES[err.field]; // le nom du champ (video / pdf) donne la limite
+      message = type ? `Fichier trop volumineux : ${type.maxSizeMb} Mo maximum` : 'Fichier trop volumineux';
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      status = 400;
+      message = `Champ de fichier inattendu : « ${err.field} »`;
+    } else if (err.code === 'LIMIT_FILE_COUNT') {
+      status = 400;
+      message = 'Un seul fichier peut être envoyé à la fois';
+    } else {
+      status = 400;
+      message = "Erreur lors de l'envoi du fichier";
     }
   } else if (err.type === 'entity.parse.failed') {
     // Corps de requête qui n'est pas du JSON valide.

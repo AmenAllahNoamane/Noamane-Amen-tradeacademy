@@ -29,6 +29,7 @@ const definition = {
     { name: 'Enrollments', description: 'Inscriptions des apprenants : niveau, durée, renouvellement' },
     { name: 'Modules', description: "Modules (chapitres) d'une formation et leur ordre" },
     { name: 'Lessons', description: "Leçons d'un module : lecture protégée, CRUD et ordre" },
+    { name: 'Media', description: 'Vidéos et PDF des leçons : import (Multer) et lecture sécurisée par jeton' },
   ],
   components: {
     securitySchemes: {
