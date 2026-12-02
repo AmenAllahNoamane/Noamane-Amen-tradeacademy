@@ -20,6 +20,17 @@ const levelSchema = new mongoose.Schema(
         message: 'Le prix doit être strictement supérieur à 0',
       },
     },
+    // Tarif pour un accès d'un an (le champ price correspond à 6 mois).
+    yearlyPrice: {
+      type: Number,
+      required: [true, 'Le prix sur 1 an est obligatoire'],
+      validate: {
+        validator: (value) => value > 0,
+        message: 'Le prix sur 1 an doit être strictement supérieur à 0',
+      },
+    },
+    // Points forts affichés avec une coche sur la carte du niveau (landing page).
+    features: { type: [String], default: [] },
   },
   { timestamps: true },
 );
