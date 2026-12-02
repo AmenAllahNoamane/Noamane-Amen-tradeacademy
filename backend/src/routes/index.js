@@ -2,6 +2,8 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import authRoutes from './auth.routes.js';
+import levelRoutes from './level.routes.js';
+import courseRoutes from './course.routes.js';
 
 const router = Router();
 
@@ -35,5 +37,7 @@ router.get('/health', (req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/levels', levelRoutes);
+router.use('/courses', courseRoutes);
 
 export default router;

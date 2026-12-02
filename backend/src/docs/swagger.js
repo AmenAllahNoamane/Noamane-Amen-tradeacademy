@@ -23,6 +23,8 @@ const definition = {
   tags: [
     { name: 'Health', description: "État de l'API et de la base" },
     { name: 'Auth', description: 'Connexion, profil et mot de passe' },
+    { name: 'Levels', description: 'Les 3 niveaux de formation et leurs tarifs' },
+    { name: 'Courses', description: 'Formations rattachées à un niveau' },
   ],
   components: {
     securitySchemes: {
@@ -41,8 +43,10 @@ const definition = {
           },
           details: {
             type: 'object',
-            description: 'Erreurs par champ (facultatif)',
-            additionalProperties: true,
+            description:
+              'Erreurs par champ (facultatif), toujours au format { champ: message } ' +
+              '(validation zod, validation Mongoose ou valeur déjà utilisée)',
+            additionalProperties: { type: 'string' },
             example: { email: "Format d'e-mail invalide" },
           },
         },
@@ -91,6 +95,72 @@ const definition = {
             example: 'NouveauMdp2',
           },
           confirmPassword: { type: 'string', format: 'password', example: 'NouveauMdp2' },
+        },
+      },
+      Level: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345601' },
+          number: { type: 'integer', enum: [1, 2, 3], example: 1 },
+          title: { type: 'string', example: 'Débutant' },
+          description: { type: 'string', example: 'Les bases des marchés financiers et du trading.' },
+          price: { type: 'number', description: 'Tarif du niveau (strictement positif)', example: 290 },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      LevelInput: {
+        type: 'object',
+        description: 'Mise à jour partielle : au moins un champ. Le numéro du niveau ne peut pas être modifié.',
+        minProperties: 1,
+        properties: {
+          title: { type: 'string', maxLength: 100, example: 'Débutant' },
+          description: { type: 'string', maxLength: 1000, example: 'Les bases du trading, sans prérequis.' },
+          price: { type: 'number', exclusiveMinimum: true, minimum: 0, example: 290 },
+        },
+      },
+      Course: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345690' },
+          title: { type: 'string', example: 'Lire un graphique' },
+          description: { type: 'string', example: 'Chandeliers japonais, unités de temps et premières tendances.' },
+          level: {
+            type: 'object',
+            description: 'Niveau de la formation (peuplé)',
+            properties: {
+              _id: { type: 'string' },
+              number: { type: 'integer', enum: [1, 2, 3], example: 1 },
+              title: { type: 'string', example: 'Débutant' },
+              price: { type: 'number', example: 290 },
+            },
+          },
+          isPublished: { type: 'boolean', example: true },
+          isLocked: {
+            type: 'boolean',
+            description:
+              'Présent uniquement pour un apprenant : true si le niveau de la formation dépasse son niveau acquis ' +
+              'ou si son inscription a expiré',
+            example: false,
+          },
+          moduleCount: {
+            type: 'integer',
+            description: 'Nombre de modules (uniquement dans GET /courses/{id})',
+            example: 2,
+          },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      CourseInput: {
+        type: 'object',
+        description: 'title et level sont obligatoires à la création ; en modification, tous les champs sont facultatifs.',
+        required: ['title', 'level'],
+        properties: {
+          title: { type: 'string', maxLength: 150, example: 'Lire un graphique' },
+          description: { type: 'string', maxLength: 2000, example: 'Chandeliers japonais et tendances.' },
+          level: { type: 'integer', enum: [1, 2, 3], description: 'Numéro du niveau', example: 1 },
+          isPublished: { type: 'boolean', default: false, example: true },
         },
       },
       Me: {

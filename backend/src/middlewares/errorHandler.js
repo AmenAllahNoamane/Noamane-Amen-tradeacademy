@@ -21,7 +21,11 @@ export function errorHandler(err, req, res, next) {
     // Un ou plusieurs champs ne respectent pas le schéma Mongoose.
     status = 400;
     message = 'Données invalides';
-    details = Object.values(err.errors).map((e) => ({ field: e.path, message: e.message }));
+    // Même format que la validation zod : { champ: message }.
+    details = {};
+    for (const e of Object.values(err.errors)) {
+      details[e.path] = e.message;
+    }
   } else if (err instanceof mongoose.Error.CastError) {
     // Ex. : identifiant qui n'est pas un ObjectId valide.
     status = 400;
@@ -31,7 +35,10 @@ export function errorHandler(err, req, res, next) {
     status = 409;
     const fields = Object.keys(err.keyValue || {});
     message = `Valeur déjà utilisée : ${fields.join(', ')}`;
-    details = fields.map((field) => ({ field, message: 'Doit être unique' }));
+    details = {};
+    for (const field of fields) {
+      details[field] = 'Cette valeur est déjà utilisée';
+    }
   } else if (err.type === 'entity.parse.failed') {
     // Corps de requête qui n'est pas du JSON valide.
     status = 400;
