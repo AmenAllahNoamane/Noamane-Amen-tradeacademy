@@ -104,7 +104,29 @@ const definition = {
           number: { type: 'integer', enum: [1, 2, 3], example: 1 },
           title: { type: 'string', example: 'Débutant' },
           description: { type: 'string', example: 'Les bases des marchés financiers et du trading.' },
-          price: { type: 'number', description: 'Tarif du niveau (strictement positif)', example: 290 },
+          price: { type: 'number', description: 'Tarif pour 6 mois (strictement positif)', example: 450 },
+          yearlyPrice: { type: 'number', description: 'Tarif pour 1 an (strictement positif)', example: 680 },
+          features: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Points forts affichés sur la carte du niveau',
+            example: ['Vidéos et supports PDF', 'Gestion du risque : les fondamentaux'],
+          },
+          courseCount: {
+            type: 'integer',
+            description: 'Nombre de formations publiées du niveau (liste uniquement, calculé)',
+            example: 2,
+          },
+          lessonCount: {
+            type: 'integer',
+            description: 'Nombre de leçons publiées du niveau (liste uniquement, calculé)',
+            example: 8,
+          },
+          totalLessonCount: {
+            type: 'integer',
+            description: 'Leçons cumulées avec les niveaux inférieurs (liste uniquement, calculé)',
+            example: 8,
+          },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
@@ -116,7 +138,14 @@ const definition = {
         properties: {
           title: { type: 'string', maxLength: 100, example: 'Débutant' },
           description: { type: 'string', maxLength: 1000, example: 'Les bases du trading, sans prérequis.' },
-          price: { type: 'number', exclusiveMinimum: true, minimum: 0, example: 290 },
+          price: { type: 'number', exclusiveMinimum: true, minimum: 0, example: 450 },
+          yearlyPrice: { type: 'number', exclusiveMinimum: true, minimum: 0, example: 680 },
+          features: {
+            type: 'array',
+            maxItems: 8,
+            items: { type: 'string', minLength: 1, maxLength: 120 },
+            example: ['Vidéos et supports PDF', 'Suivi de progression'],
+          },
         },
       },
       Course: {
