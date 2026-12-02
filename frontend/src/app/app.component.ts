@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-// Composant racine : il n'affiche que la page courante choisie par le routeur.
+import { ToastContainerComponent } from './shared/components/toast-container/toast-container.component';
+
+// Composant racine : la page courante choisie par le routeur + le conteneur de toasts.
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ToastContainerComponent],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
