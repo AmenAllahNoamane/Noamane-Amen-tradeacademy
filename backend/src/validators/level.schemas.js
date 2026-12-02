@@ -17,9 +17,22 @@ export const levelUpdateSchema = z
     price: z
       .number({ error: 'Le prix doit être un nombre' })
       .positive('Le prix doit être strictement supérieur à 0'),
+    yearlyPrice: z
+      .number({ error: 'Le prix sur 1 an doit être un nombre' })
+      .positive('Le prix sur 1 an doit être strictement supérieur à 0'),
+    // Liste des points forts : au plus 8 lignes de 120 caractères.
+    features: z
+      .array(
+        z.string({ error: 'Chaque point fort doit être un texte' })
+          .trim()
+          .min(1, 'Un point fort ne peut pas être vide')
+          .max(120, 'Un point fort ne doit pas dépasser 120 caractères'),
+        { error: 'Les points forts doivent être une liste de textes' },
+      )
+      .max(8, 'Pas plus de 8 points forts'),
   })
   .partial()
   // Un corps vide ne modifierait rien : on le refuse.
   .refine((data) => Object.keys(data).length > 0, {
-    message: 'Aucune donnée à modifier (title, description ou price)',
+    message: 'Aucune donnée à modifier (title, description, price, yearlyPrice ou features)',
   });

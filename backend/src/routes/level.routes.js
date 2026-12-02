@@ -15,7 +15,9 @@ const router = Router();
  *     tags: [Levels]
  *     summary: Lister les niveaux
  *     description: >
- *       Route publique. Renvoie les 3 niveaux de formation (titre, description, tarif) triés par numéro.
+ *       Route publique. Renvoie les 3 niveaux de formation triés par numéro : titre, description,
+ *       tarifs 6 mois et 1 an, points forts, et les compteurs calculés courseCount, lessonCount
+ *       et totalLessonCount (contenu publié uniquement, cumulé avec les niveaux inférieurs).
  *       Utilisée par la landing page (tarifs) et par le formulaire de demande d'inscription.
  *     responses:
  *       200:
