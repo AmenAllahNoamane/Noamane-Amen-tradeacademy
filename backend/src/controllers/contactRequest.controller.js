@@ -34,3 +34,9 @@ export const remove = asyncHandler(async (req, res) => {
   await contactRequestService.deleteContactRequest(req.params.id);
   res.status(204).end(); // 204 No Content : succès, pas de corps
 });
+
+// POST /api/contact-requests/:id/create-account (ADMIN)
+export const createAccount = asyncHandler(async (req, res) => {
+  const result = await contactRequestService.createAccountFromRequest(req.params.id, req.body);
+  res.status(201).json(result); // { user, enrollment, temporaryPassword }
+});

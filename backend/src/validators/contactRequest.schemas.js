@@ -1,7 +1,8 @@
 // Schémas zod des demandes de contact (F08).
 import { z } from 'zod';
-import { phoneSchema, emailSchema } from './common.schemas.js';
-import { levelNumberSchema } from './enrollment.schemas.js';
+import { phoneSchema, emailSchema, dateSchema } from './common.schemas.js';
+import { levelNumberSchema, durationSchema } from './enrollment.schemas.js';
+import { nameSchema } from './user.schemas.js';
 import { CONTACT_STATUSES } from '../models/ContactRequest.js';
 
 // POST /contact-requests — formulaire public de la vitrine (cahier des charges : « Formulaire de demande »).
@@ -54,4 +55,15 @@ export const contactRequestQuerySchema = z.object({
     .min(1, 'limit doit être compris entre 1 et 100')
     .max(100, 'limit doit être compris entre 1 et 100')
     .default(20),
+});
+
+// POST /contact-requests/:id/create-account — création du compte depuis une demande acceptée.
+// E-mail et téléphone sont repris de la demande. Tous les autres champs sont facultatifs,
+// sauf la durée : level → niveau souhaité, firstName / lastName → découpés depuis fullName.
+export const createAccountFromRequestSchema = z.object({
+  durationMonths: durationSchema,
+  startDate: dateSchema.optional(), // absente → aujourd'hui
+  level: levelNumberSchema.optional(),
+  firstName: nameSchema('prénom').optional(),
+  lastName: nameSchema('nom').optional(),
 });

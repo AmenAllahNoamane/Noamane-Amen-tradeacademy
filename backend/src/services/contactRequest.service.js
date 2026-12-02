@@ -1,9 +1,10 @@
 // Logique métier des demandes de contact (F08) : envoi public par un visiteur,
-// puis consultation, changement de statut et suppression par l'administrateur.
+// puis consultation, changement de statut, suppression et création du compte par l'administrateur.
 import mongoose from 'mongoose';
 import { ContactRequest, Level } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { escapeRegex } from '../utils/regex.js';
+import { createStudent } from './user.service.js';
 
 // Champs du compte créé renvoyés avec une demande (jamais le mot de passe : il n'est pas sélectionné).
 const USER_FIELDS = 'email firstName lastName';
@@ -104,4 +105,50 @@ export async function updateContactStatus(id, status) {
 export async function deleteContactRequest(id) {
   const request = await getContactRequestOrFail(id);
   await request.deleteOne();
+}
+
+// Découpe « nom et prénom » en prénom + nom, car le formulaire public n'a qu'un seul champ.
+// Règle : le PREMIER mot est le prénom, TOUT LE RESTE est le nom de famille
+//   "Ali Ben Salah" → { firstName: 'Ali', lastName: 'Ben Salah' }.
+// Un seul mot ("Madonna") : il sert de prénom ET de nom, car le nom est obligatoire dans User.
+// L'administrateur peut toujours corriger en envoyant firstName / lastName.
+export function splitFullName(fullName) {
+  const words = fullName.trim().split(/\s+/); // découpe sur un ou plusieurs espaces
+  const firstName = words[0];
+  const lastName = words.slice(1).join(' ') || firstName;
+  return { firstName, lastName };
+}
+
+// Crée le compte apprenant (et sa première inscription) depuis une demande ACCEPTED.
+// data = { durationMonths, startDate?, level?, firstName?, lastName? } (validé par zod).
+// Renvoie { user, enrollment, temporaryPassword } comme POST /users.
+export async function createAccountFromRequest(id, data) {
+  const request = await getContactRequestOrFail(id);
+
+  // 409 Conflict : la requête est valide mais incompatible avec l'état actuel de la demande.
+  if (request.status !== 'ACCEPTED') {
+    throw new ApiError(409, "La demande doit être acceptée (statut ACCEPTED) avant de créer le compte");
+  }
+  if (request.user) {
+    throw new ApiError(409, 'Un compte a déjà été créé depuis cette demande');
+  }
+
+  // Valeurs proposées par la demande, remplacées par celles saisies par l'admin si présentes (??).
+  const names = splitFullName(request.fullName);
+  // On réutilise la création d'apprenant de POST /users : e-mail unique (409), mot de passe
+  // temporaire, mustChangePassword, inscription. Aucune logique n'est dupliquée.
+  const result = await createStudent({
+    firstName: data.firstName ?? names.firstName,
+    lastName: data.lastName ?? names.lastName,
+    email: request.email,
+    phone: request.phone,
+    level: data.level ?? request.desiredLevel,
+    startDate: data.startDate,
+    durationMonths: data.durationMonths,
+  });
+
+  // On mémorise le compte créé : une 2e création depuis cette demande sera refusée.
+  request.user = result.user._id;
+  await request.save();
+  return result;
 }

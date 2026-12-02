@@ -10,6 +10,7 @@ import {
   contactRequestCreateSchema,
   contactRequestQuerySchema,
   contactStatusSchema,
+  createAccountFromRequestSchema,
 } from '../validators/contactRequest.schemas.js';
 
 const router = Router();
@@ -291,5 +292,84 @@ router.patch(
  *             example: { message: 'Demande introuvable' }
  */
 router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
+
+/**
+ * @openapi
+ * /contact-requests/{id}/create-account:
+ *   post:
+ *     tags: [ContactRequests]
+ *     summary: Créer le compte apprenant depuis une demande acceptée
+ *     description: >
+ *       Réservé à l'administrateur. La demande doit avoir le statut ACCEPTED et ne pas avoir déjà de compte.
+ *       Même traitement que POST /users : compte STUDENT avec `mustChangePassword: true`, première inscription
+ *       (date de fin calculée) et mot de passe temporaire renvoyé UNE SEULE FOIS. L'e-mail et le téléphone
+ *       sont repris de la demande ; le niveau vaut par défaut le niveau souhaité. Sans firstName / lastName,
+ *       `fullName` est découpé : premier mot = prénom, reste = nom (« Ali Ben Salah » → Ali / Ben Salah ;
+ *       un seul mot sert de prénom et de nom). Le compte créé est enregistré dans `user` de la demande.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la demande
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/CreateAccountFromRequestInput' }
+ *     responses:
+ *       201:
+ *         description: Apprenant et inscription créés
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/StudentCreatedResponse' }
+ *       400:
+ *         description: Données invalides ou identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Données invalides', details: { durationMonths: 'La durée doit être de 6 ou 12 mois' } }
+ *       401:
+ *         description: Jeton absent, invalide ou expiré
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Authentification requise' }
+ *       403:
+ *         description: Rôle administrateur requis (ou mot de passe temporaire à changer)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Accès refusé' }
+ *       404:
+ *         description: Demande introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Demande introuvable' }
+ *       409:
+ *         description: Demande non acceptée, compte déjà créé depuis cette demande, ou e-mail déjà utilisé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             examples:
+ *               nonAcceptee:
+ *                 summary: Demande non acceptée
+ *                 value: { message: 'La demande doit être acceptée (statut ACCEPTED) avant de créer le compte' }
+ *               dejaCree:
+ *                 summary: Compte déjà créé
+ *                 value: { message: 'Un compte a déjà été créé depuis cette demande' }
+ *               emailPris:
+ *                 summary: E-mail déjà utilisé
+ *                 value: { message: 'Cet e-mail est déjà utilisé', details: { email: 'Cet e-mail est déjà utilisé' } }
+ */
+router.post(
+  '/:id/create-account',
+  requireAuth(),
+  requireRole('ADMIN'),
+  validate(createAccountFromRequestSchema),
+  controller.createAccount,
+);
 
 export default router;

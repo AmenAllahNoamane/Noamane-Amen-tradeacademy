@@ -265,6 +265,19 @@ const definition = {
           },
         },
       },
+      StudentCreatedResponse: {
+        type: 'object',
+        description: 'Réponse de création d’un apprenant (POST /users et POST /contact-requests/{id}/create-account)',
+        properties: {
+          user: { $ref: '#/components/schemas/User' },
+          enrollment: { $ref: '#/components/schemas/Enrollment' },
+          temporaryPassword: {
+            type: 'string',
+            description: "Mot de passe temporaire, affiché une seule fois à l'administrateur",
+            example: 'k7Mx2pQa9RtZ',
+          },
+        },
+      },
       TemporaryPasswordResponse: {
         type: 'object',
         properties: {
@@ -686,6 +699,40 @@ const definition = {
           total: { type: 'integer', description: 'Nombre total de demandes correspondant aux filtres', example: 12 },
           page: { type: 'integer', example: 1 },
           limit: { type: 'integer', example: 20 },
+        },
+      },
+      CreateAccountFromRequestInput: {
+        type: 'object',
+        description:
+          "Création du compte depuis une demande ACCEPTED. L'e-mail et le téléphone sont repris de la demande ; " +
+          'les champs facultatifs absents prennent la valeur proposée par la demande.',
+        required: ['durationMonths'],
+        properties: {
+          durationMonths: { type: 'integer', enum: [6, 12], example: 12 },
+          startDate: {
+            type: 'string',
+            format: 'date',
+            description: "Date de début (ISO). Par défaut : aujourd'hui",
+            example: '2026-12-02',
+          },
+          level: {
+            type: 'integer',
+            enum: [1, 2, 3],
+            description: 'Niveau acquis. Par défaut : niveau souhaité de la demande',
+            example: 2,
+          },
+          firstName: {
+            type: 'string',
+            maxLength: 50,
+            description: 'Par défaut : premier mot de fullName',
+            example: 'Ali',
+          },
+          lastName: {
+            type: 'string',
+            maxLength: 50,
+            description: 'Par défaut : reste de fullName (ou le même mot si fullName n’en contient qu’un)',
+            example: 'Ben Salah',
+          },
         },
       },
       ContactStatusInput: {
