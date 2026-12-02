@@ -1,0 +1,84 @@
+/* Styles globaux : directives Tailwind + quelques règles de base.
+   Les valeurs viennent de tailwind.config.js (fonction theme() ou @apply) : aucune couleur en dur ici. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark; /* barres de défilement et contrôles natifs en thème sombre */
+  }
+
+  body {
+    @apply min-h-screen bg-bg font-body text-body text-text antialiased;
+  }
+
+  ::placeholder {
+    color: theme('colors.text.placeholder');
+  }
+
+  /* Focus clavier visible partout (token ring-focus) ; pas de contour au clic souris. */
+  :focus-visible {
+    outline: 2px solid theme('colors.accent.DEFAULT');
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: theme('colors.accent.DEFAULT');
+    color: theme('colors.text.on-accent');
+  }
+
+  /* Accessibilité : aucun mouvement si l'utilisateur l'a demandé au système. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Sur-titre en petites capitales mono (« CONNEXION », fil d'Ariane…) */
+  .eyebrow {
+    @apply font-mono text-eyebrow uppercase text-text-muted;
+  }
+
+  /* Libellé de champ de formulaire */
+  .form-label {
+    @apply mb-2 block text-label font-semibold text-text;
+  }
+
+  /* Champ de saisie (hauteur 46px, bordure input, anneau au focus) */
+  .form-input {
+    @apply h-input w-full rounded-md border border-border-input bg-transparent px-4 text-body text-text
+      transition-colors duration-fast ease-standard
+      hover:border-border-input-hover focus:border-accent focus:shadow-ring-input focus:outline-none;
+  }
+
+  .form-input.ng-invalid.ng-touched {
+    @apply border-error-border focus:shadow-ring-input-error;
+  }
+
+  /* Message d'erreur sous un champ */
+  .form-error {
+    @apply mt-2 text-label font-semibold text-error;
+  }
+
+  /* Bouton primaire platine */
+  .btn-primary {
+    @apply inline-flex h-btn items-center justify-center gap-2 rounded-xs bg-accent px-6 font-body text-button
+      font-bold uppercase text-text-on-accent transition duration-fast ease-standard
+      hover:-translate-y-0.5 hover:bg-accent-light hover:shadow-btn-hover
+      disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none;
+  }
+
+  /* Bouton secondaire (contour) */
+  .btn-secondary {
+    @apply inline-flex h-btn items-center justify-center gap-2 rounded-xs border border-border-strong px-6
+      font-body text-button font-bold uppercase text-text transition duration-fast ease-standard
+      hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}
