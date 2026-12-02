@@ -17,6 +17,11 @@ const app = express();
 app.set('trust proxy', 1);
 
 // En-têtes HTTP de sécurité (X-Content-Type-Options, etc.).
+// Réglages par défaut conservés, y compris Cross-Origin-Resource-Policy: same-origin :
+// le navigateur ne laisse un AUTRE site intégrer nos vidéos / PDF (<video>, <iframe>) que
+// s'il a la même origine. Ce n'est pas gênant ici : Angular appelle toujours l'API via le
+// préfixe /api de sa propre origine (proxy de développement, Nginx en Docker), donc le
+// lecteur vidéo et l'API sont sur la même origine et la lecture n'est pas bloquée.
 app.use(helmet());
 
 // Seul le frontend Angular est autorisé à appeler l'API depuis un navigateur.

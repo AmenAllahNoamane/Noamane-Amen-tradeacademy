@@ -521,6 +521,26 @@ const definition = {
           order: { type: 'integer', minimum: 1, description: 'Création uniquement, facultatif (à la fin par défaut)' },
         },
       },
+      MediaToken: {
+        type: 'object',
+        description: 'Jeton de lecture des fichiers d’une leçon (JWT de type media, 5 minutes, une seule leçon)',
+        properties: {
+          token: { type: 'string', example: 'eyJhbGciOiJIUzI1NiIs...' },
+          expiresIn: { type: 'integer', description: 'Durée de validité en secondes', example: 300 },
+          videoUrl: {
+            type: 'string',
+            nullable: true,
+            description: 'URL relative de la vidéo (null si la leçon n’a pas de vidéo)',
+            example: '/api/media/665f1c2e9b1d4a0012345801/stream?token=eyJhbGciOiJIUzI1NiIs...',
+          },
+          pdfUrl: {
+            type: 'string',
+            nullable: true,
+            description: 'URL relative du PDF (null si la leçon n’a pas de PDF)',
+            example: null,
+          },
+        },
+      },
       ReorderInput: {
         type: 'object',
         description:

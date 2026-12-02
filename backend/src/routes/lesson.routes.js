@@ -57,6 +57,47 @@ router.get('/:id', requireAuth(), controller.getOne);
 
 /**
  * @openapi
+ * /lessons/{id}/media-token:
+ *   get:
+ *     tags: [Media]
+ *     summary: Obtenir un jeton de lecture des fichiers d'une leçon
+ *     description: >
+ *       Utilisateur connecté, mêmes vérifications que GET /lessons/{id} (formation publiée, inscription
+ *       non expirée, niveau suffisant). Renvoie un jeton signé valable 5 minutes et limité à cette leçon,
+ *       ainsi que les URL relatives prêtes à l'emploi (`videoUrl` pour la balise <video>, `pdfUrl`),
+ *       ou null si la leçon n'a pas ce fichier. Ce jeton n'ouvre aucune autre route de l'API.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la leçon
+ *     responses:
+ *       200:
+ *         description: Jeton de média et URL de lecture
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/MediaToken' }
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/ContentLocked' }
+ *       404:
+ *         description: Leçon introuvable, ou formation non publiée
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Leçon introuvable' }
+ */
+router.get('/:id/media-token', requireAuth(), mediaController.createToken);
+
+/**
+ * @openapi
  * /lessons/{id}:
  *   put:
  *     tags: [Lessons]
