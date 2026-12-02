@@ -1,0 +1,17 @@
+# Dépendances (réinstallées par npm install)
+node_modules/
+
+# Variables d'environnement réelles : ne JAMAIS les committer
+.env
+.env.*
+!.env.example
+
+# Médias uploadés (stockage privé, jamais dans le dépôt)
+media/
+uploads/
+
+# Journaux et fichiers système
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
