@@ -1,10 +1,21 @@
 // Seed idempotent : crée les données de démonstration SEULEMENT si elles sont absentes.
 // On peut donc le relancer sans risque : la 2e exécution ne crée rien.
 // Usage : npm run seed
+import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { env } from '../config/env.js';
 import { connectDB, disconnectDB } from '../config/db.js';
 import { Level, User, Enrollment, Course, Module, Lesson } from '../models/index.js';
 import { levels, students } from './data.js';
+import { ensureMediaDirs, resolveMediaPath, MEDIA_FOLDERS } from '../utils/mediaStorage.js';
+
+// Médias de démonstration libres de droits, versionnés dans backend/seed-media/.
+const SEED_MEDIA_DIR = fileURLToPath(new URL('../../seed-media/', import.meta.url));
+const DEMO_MEDIA = [
+  { kind: 'video', label: 'vidéo', fileName: 'demo.mp4', field: 'videoPath', extension: 'mp4' },
+  { kind: 'pdf', label: 'PDF', fileName: 'demo.pdf', field: 'pdfPath', extension: 'pdf' },
+];
 
 // Compteurs « créé / déjà présent » par collection, pour le résumé final.
 const summary = {};
@@ -35,9 +46,11 @@ async function seedAdmin() {
   });
 }
 
-// Niveaux → formations → modules → leçons. Retourne { numéro de niveau: document Level }.
+// Niveaux → formations → modules → leçons.
+// Retourne { levelsByNumber: { numéro: document Level }, firstLessons: [1re leçon de chaque formation] }.
 async function seedCatalog() {
   const levelsByNumber = {};
+  const firstLessons = [];
   for (const levelData of levels) {
     const { courses, ...levelFields } = levelData;
     const level = await findOrCreate(Level, { number: levelFields.number }, levelFields);
@@ -59,12 +72,40 @@ async function seedCatalog() {
         );
 
         for (const [lessonIndex, lessonData] of moduleData.lessons.entries()) {
-          await findOrCreate(Lesson, { module: mod._id, order: lessonIndex + 1 }, lessonData);
+          const lesson = await findOrCreate(Lesson, { module: mod._id, order: lessonIndex + 1 }, lessonData);
+          if (moduleIndex === 0 && lessonIndex === 0) firstLessons.push(lesson);
         }
       }
     }
   }
-  return levelsByNumber;
+  return { levelsByNumber, firstLessons };
+}
+
+// Copie les médias de démonstration dans MEDIA_DIR et les rattache à la 1re leçon de chaque
+// formation de démonstration, SEULEMENT si cette leçon n'a pas déjà son fichier.
+// Un chemin enregistré dont le fichier a disparu (volume Docker recréé) est recopié.
+async function seedMedia(firstLessons) {
+  await ensureMediaDirs();
+
+  for (const demo of DEMO_MEDIA) {
+    const source = SEED_MEDIA_DIR + demo.fileName;
+    if (!existsSync(source)) {
+      console.log(`[seed] seed-media/${demo.fileName} absent : aucun fichier ${demo.label} de démonstration (voir seed-media/README.md)`);
+      continue;
+    }
+
+    for (const lesson of firstLessons) {
+      const alreadyThere = lesson[demo.field] && existsSync(resolveMediaPath(lesson[demo.field]));
+      if (!alreadyThere) {
+        // Même convention de nom que l'import par l'administrateur.
+        const relativePath = `${MEDIA_FOLDERS[demo.kind]}/${lesson.id}-${Date.now()}.${demo.extension}`;
+        await fs.copyFile(source, resolveMediaPath(relativePath));
+        lesson[demo.field] = relativePath;
+        await lesson.save();
+      }
+      count(`Média ${demo.label}`, !alreadyThere);
+    }
+  }
 }
 
 // Apprenants de test + une inscription de 12 mois sur leur niveau.
@@ -94,8 +135,9 @@ async function run() {
   try {
     await connectDB();
     await seedAdmin();
-    const levelsByNumber = await seedCatalog();
+    const { levelsByNumber, firstLessons } = await seedCatalog();
     await seedStudents(levelsByNumber);
+    await seedMedia(firstLessons);
 
     console.log('[seed] Résumé :');
     console.table(summary);

@@ -5,6 +5,9 @@ import * as controller from '../controllers/course.controller.js';
 import { requireAuth, requireRole, optionalAuth } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import { courseCreateSchema, courseUpdateSchema, courseQuerySchema } from '../validators/course.schemas.js';
+// Les modules d'une formation sont imbriqués sous /api/courses/:courseId/modules.
+import * as moduleController from '../controllers/module.controller.js';
+import { moduleCreateSchema, moduleReorderSchema } from '../validators/module.schemas.js';
 
 const router = Router();
 
@@ -241,5 +244,161 @@ router.put('/:id', requireAuth(), requireRole('ADMIN'), validate(courseUpdateSch
  *             example: { message: 'Impossible de supprimer une formation qui contient des modules' }
  */
 router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
+
+// ---------------------------------------------------------------------------
+// Modules d'une formation
+// ---------------------------------------------------------------------------
+
+/**
+ * @openapi
+ * /courses/{courseId}/modules:
+ *   get:
+ *     tags: [Modules]
+ *     summary: Modules et leçons d'une formation
+ *     description: >
+ *       Authentification facultative, mêmes règles de visibilité que GET /courses/{id} :
+ *       une formation non publiée répond 404 sauf pour l'administrateur.
+ *       Renvoie la formation et ses modules triés par ordre, chacun avec ses leçons triées
+ *       (titre, durée, ordre, hasVideo, hasPdf). Les chemins des fichiers ne sont jamais envoyés
+ *       à un non-administrateur. Pour un apprenant : `course.isLocked` et `completed` sur chaque leçon.
+ *     security: [{}, { bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: courseId
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la formation
+ *     responses:
+ *       200:
+ *         description: La formation et ses modules
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/CourseModules' }
+ *       400:
+ *         description: Identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       404:
+ *         description: Formation introuvable ou non publiée
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Formation introuvable' }
+ */
+router.get('/:courseId/modules', optionalAuth, moduleController.listByCourse);
+
+/**
+ * @openapi
+ * /courses/{courseId}/modules:
+ *   post:
+ *     tags: [Modules]
+ *     summary: Ajouter un module à une formation
+ *     description: >
+ *       Réservé à l'administrateur. Sans `order`, le module est placé à la fin (dernier ordre + 1).
+ *       Un ordre déjà utilisé dans la formation répond 409.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: courseId
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la formation
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/ModuleInput' }
+ *           example: { title: 'Les chandeliers japonais' }
+ *     responses:
+ *       201:
+ *         description: Module créé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Module' }
+ *       400:
+ *         description: Données invalides ou identifiant mal formé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Données invalides', details: { title: 'Le titre est obligatoire' } }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/AdminOnly' }
+ *       404:
+ *         description: Formation introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Formation introuvable' }
+ *       409:
+ *         description: Ordre déjà utilisé dans la formation
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Cet ordre est déjà utilisé dans la formation', details: { order: 'Cet ordre est déjà utilisé' } }
+ */
+router.post(
+  '/:courseId/modules',
+  requireAuth(),
+  requireRole('ADMIN'),
+  validate(moduleCreateSchema),
+  moduleController.create,
+);
+
+/**
+ * @openapi
+ * /courses/{courseId}/modules/order:
+ *   put:
+ *     tags: [Modules]
+ *     summary: Réordonner les modules d'une formation
+ *     description: >
+ *       Réservé à l'administrateur. `moduleIds` doit contenir exactement TOUS les modules de la formation,
+ *       chacun une seule fois, dans le nouvel ordre (le premier reçoit l'ordre 1). Sinon 400.
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: courseId
+ *         required: true
+ *         schema: { type: string }
+ *         description: Identifiant MongoDB de la formation
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/ReorderInput' }
+ *           example: { moduleIds: ['665f1c2e9b1d4a0012345702', '665f1c2e9b1d4a0012345701'] }
+ *     responses:
+ *       200:
+ *         description: Modules de la formation dans leur nouvel ordre
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items: { $ref: '#/components/schemas/Module' }
+ *       400:
+ *         description: Liste invalide (identifiant manquant, en double ou étranger à la formation)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example:
+ *               message: 'Données invalides'
+ *               details: { moduleIds: 'La liste doit contenir exactement tous les éléments, chacun une seule fois' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/AdminOnly' }
+ *       404:
+ *         description: Formation introuvable
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *             example: { message: 'Formation introuvable' }
+ */
+router.put(
+  '/:courseId/modules/order',
+  requireAuth(),
+  requireRole('ADMIN'),
+  validate(moduleReorderSchema),
+  moduleController.reorder,
+);
 
 export default router;

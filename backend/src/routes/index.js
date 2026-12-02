@@ -5,6 +5,10 @@ import authRoutes from './auth.routes.js';
 import levelRoutes from './level.routes.js';
 import courseRoutes from './course.routes.js';
 import userRoutes from './user.routes.js';
+import moduleRoutes from './module.routes.js';
+import lessonRoutes from './lesson.routes.js';
+import mediaRoutes from './media.routes.js';
+import progressRoutes from './progress.routes.js';
 
 const router = Router();
 
@@ -41,5 +45,9 @@ router.use('/auth', authRoutes);
 router.use('/levels', levelRoutes);
 router.use('/courses', courseRoutes);
 router.use('/users', userRoutes);
+router.use('/modules', moduleRoutes);
+router.use('/lessons', lessonRoutes);
+router.use('/media', mediaRoutes);
+router.use('/progress', progressRoutes);
 
 export default router;

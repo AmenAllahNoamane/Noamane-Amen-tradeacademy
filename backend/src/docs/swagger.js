@@ -27,10 +27,52 @@ const definition = {
     { name: 'Courses', description: 'Formations rattachées à un niveau' },
     { name: 'Users', description: 'Gestion des apprenants par l\'administrateur' },
     { name: 'Enrollments', description: 'Inscriptions des apprenants : niveau, durée, renouvellement' },
+    { name: 'Modules', description: "Modules (chapitres) d'une formation et leur ordre" },
+    { name: 'Lessons', description: "Leçons d'un module : lecture protégée, CRUD et ordre" },
+    { name: 'Media', description: 'Vidéos et PDF des leçons : import (Multer) et lecture sécurisée par jeton' },
+    { name: 'Progress', description: 'Progression des apprenants : leçons terminées, pourcentages, reprise' },
   ],
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+    },
+    // Réponses identiques sur de nombreuses routes, référencées par $ref: '#/components/responses/...'.
+    responses: {
+      Unauthorized: {
+        description: 'Jeton absent, invalide ou expiré (ou compte désactivé)',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/Error' },
+            example: { message: 'Authentification requise' },
+          },
+        },
+      },
+      ContentLocked: {
+        description:
+          'Contenu verrouillé : code LEVEL_LOCKED (niveau acquis insuffisant ou aucune inscription) ou ' +
+          'ENROLLMENT_EXPIRED (inscription expirée). Aussi : mot de passe temporaire à changer.',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/Error' },
+            examples: {
+              niveau: { summary: 'Niveau insuffisant', value: { message: 'Contenu verrouillé', code: 'LEVEL_LOCKED' } },
+              expiree: {
+                summary: 'Inscription expirée',
+                value: { message: 'Contenu verrouillé', code: 'ENROLLMENT_EXPIRED' },
+              },
+            },
+          },
+        },
+      },
+      AdminOnly: {
+        description: 'Rôle administrateur requis (ou mot de passe temporaire à changer)',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/Error' },
+            example: { message: 'Accès refusé' },
+          },
+        },
+      },
     },
     schemas: {
       Error: {
@@ -353,6 +395,222 @@ const definition = {
           description: { type: 'string', maxLength: 2000, example: 'Chandeliers japonais et tendances.' },
           level: { type: 'integer', enum: [1, 2, 3], description: 'Numéro du niveau', example: 1 },
           isPublished: { type: 'boolean', default: false, example: true },
+        },
+      },
+      Module: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345701' },
+          course: { type: 'string', description: 'Identifiant de la formation', example: '665f1c2e9b1d4a0012345690' },
+          title: { type: 'string', example: 'Les chandeliers japonais' },
+          order: { type: 'integer', minimum: 1, description: "Ordre d'affichage dans la formation", example: 1 },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      ModuleInput: {
+        type: 'object',
+        required: ['title'],
+        properties: {
+          title: { type: 'string', maxLength: 150, example: 'Les chandeliers japonais' },
+          order: {
+            type: 'integer',
+            minimum: 1,
+            description: 'Création uniquement, facultatif : par défaut le module est placé à la fin',
+            example: 3,
+          },
+        },
+      },
+      LessonSummary: {
+        type: 'object',
+        description:
+          'Leçon dans la liste des modules. Les chemins de fichiers (videoPath, pdfPath) et la description ' +
+          "ne sont renvoyés qu'à l'administrateur ; completed n'est présent que pour un apprenant.",
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345801' },
+          title: { type: 'string', example: 'Anatomie d’une bougie' },
+          durationSeconds: { type: 'integer', example: 480 },
+          order: { type: 'integer', example: 1 },
+          hasVideo: { type: 'boolean', example: true },
+          hasPdf: { type: 'boolean', example: false },
+          completed: { type: 'boolean', description: 'Apprenant uniquement', example: false },
+          description: { type: 'string', description: 'Administrateur uniquement' },
+          videoPath: { type: 'string', nullable: true, description: 'Administrateur uniquement', example: 'videos/665f...-1733130000000.mp4' },
+          pdfPath: { type: 'string', nullable: true, description: 'Administrateur uniquement', example: null },
+        },
+      },
+      ModuleWithLessons: {
+        allOf: [
+          { $ref: '#/components/schemas/Module' },
+          {
+            type: 'object',
+            properties: {
+              lessons: {
+                type: 'array',
+                description: 'Leçons du module triées par ordre',
+                items: { $ref: '#/components/schemas/LessonSummary' },
+              },
+            },
+          },
+        ],
+      },
+      CourseModules: {
+        type: 'object',
+        description: 'Formation (avec isLocked pour un apprenant) et ses modules',
+        properties: {
+          course: { $ref: '#/components/schemas/Course' },
+          modules: { type: 'array', items: { $ref: '#/components/schemas/ModuleWithLessons' } },
+        },
+      },
+      Lesson: {
+        type: 'object',
+        description:
+          "Leçon. Pour l'administrateur : tous les champs du document (dont videoPath, pdfPath, createdAt...). " +
+          'Pour un apprenant (GET /lessons/{id}) : jamais les chemins de fichiers, mais completed.',
+        properties: {
+          _id: { type: 'string', example: '665f1c2e9b1d4a0012345801' },
+          title: { type: 'string', example: 'Anatomie d’une bougie' },
+          description: { type: 'string', example: 'Corps, mèches et ce qu’ils racontent.' },
+          durationSeconds: { type: 'integer', example: 480 },
+          order: { type: 'integer', example: 1 },
+          hasVideo: { type: 'boolean', description: 'GET /lessons/{id} uniquement', example: true },
+          hasPdf: { type: 'boolean', description: 'GET /lessons/{id} uniquement', example: true },
+          videoPath: {
+            type: 'string',
+            nullable: true,
+            description: 'Administrateur uniquement : chemin relatif au dossier privé des médias',
+            example: 'videos/665f1c2e9b1d4a0012345801-1733130000000.mp4',
+          },
+          pdfPath: { type: 'string', nullable: true, description: 'Administrateur uniquement', example: null },
+          module: {
+            description: 'Identifiant (routes CRUD) ou { _id, title } (GET /lessons/{id})',
+            oneOf: [
+              { type: 'string' },
+              { type: 'object', properties: { _id: { type: 'string' }, title: { type: 'string' } } },
+            ],
+          },
+          course: {
+            type: 'object',
+            description: 'GET /lessons/{id} uniquement',
+            properties: {
+              _id: { type: 'string' },
+              title: { type: 'string', example: 'Lire un graphique' },
+              level: { type: 'integer', description: 'Numéro du niveau de la formation', example: 1 },
+            },
+          },
+          previousLessonId: {
+            type: 'string',
+            nullable: true,
+            description: 'Leçon précédente dans la formation (GET /lessons/{id} uniquement)',
+          },
+          nextLessonId: {
+            type: 'string',
+            nullable: true,
+            description: 'Leçon suivante dans la formation, éventuellement dans le module suivant',
+          },
+          completed: { type: 'boolean', description: 'Apprenant uniquement', example: false },
+        },
+      },
+      LessonInput: {
+        type: 'object',
+        description: 'title obligatoire à la création ; en modification, au moins un champ (order non modifiable ici).',
+        required: ['title'],
+        properties: {
+          title: { type: 'string', maxLength: 150, example: 'Anatomie d’une bougie' },
+          description: { type: 'string', maxLength: 5000, example: 'Corps, mèches et ce qu’ils racontent.' },
+          durationSeconds: { type: 'integer', minimum: 0, maximum: 36000, example: 480 },
+          order: { type: 'integer', minimum: 1, description: 'Création uniquement, facultatif (à la fin par défaut)' },
+        },
+      },
+      MediaToken: {
+        type: 'object',
+        description: 'Jeton de lecture des fichiers d’une leçon (JWT de type media, 5 minutes, une seule leçon)',
+        properties: {
+          token: { type: 'string', example: 'eyJhbGciOiJIUzI1NiIs...' },
+          expiresIn: { type: 'integer', description: 'Durée de validité en secondes', example: 300 },
+          videoUrl: {
+            type: 'string',
+            nullable: true,
+            description: 'URL relative de la vidéo (null si la leçon n’a pas de vidéo)',
+            example: '/api/media/665f1c2e9b1d4a0012345801/stream?token=eyJhbGciOiJIUzI1NiIs...',
+          },
+          pdfUrl: {
+            type: 'string',
+            nullable: true,
+            description: 'URL relative du PDF (null si la leçon n’a pas de PDF)',
+            example: null,
+          },
+        },
+      },
+      Progress: {
+        type: 'object',
+        description: "Progression d'un apprenant sur une leçon",
+        properties: {
+          _id: { type: 'string' },
+          user: { type: 'string', description: "Identifiant de l'apprenant" },
+          lesson: { type: 'string', description: 'Identifiant de la leçon' },
+          completed: { type: 'boolean', example: true },
+          completedAt: { type: 'string', format: 'date-time', nullable: true },
+          lastViewedAt: { type: 'string', format: 'date-time', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      ProgressSummary: {
+        type: 'object',
+        properties: {
+          courses: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                course: {
+                  type: 'object',
+                  properties: {
+                    _id: { type: 'string' },
+                    title: { type: 'string', example: 'Lire un graphique' },
+                    level: {
+                      type: 'object',
+                      properties: {
+                        _id: { type: 'string' },
+                        number: { type: 'integer', example: 1 },
+                        title: { type: 'string', example: 'Débutant' },
+                      },
+                    },
+                  },
+                },
+                completedLessons: { type: 'integer', example: 3 },
+                totalLessons: { type: 'integer', example: 4 },
+                percent: { type: 'integer', minimum: 0, maximum: 100, example: 75 },
+                isLocked: { type: 'boolean', description: "true si l'inscription a expiré", example: false },
+              },
+            },
+          },
+          lastLessonViewed: {
+            type: 'object',
+            nullable: true,
+            description: 'Dernière leçon consultée (reprise), null si aucune',
+            properties: {
+              _id: { type: 'string' },
+              title: { type: 'string', example: 'Identifier une tendance' },
+              courseId: { type: 'string' },
+            },
+          },
+        },
+      },
+      ReorderInput: {
+        type: 'object',
+        description:
+          "Nouvel ordre : TOUS les identifiants des éléments (modules d'une formation ou leçons d'un module), " +
+          'chacun une seule fois. Le premier reçoit l’ordre 1, le deuxième l’ordre 2, etc. ' +
+          'Utiliser moduleIds pour les modules et lessonIds pour les leçons.',
+        properties: {
+          moduleIds: {
+            type: 'array',
+            items: { type: 'string' },
+            example: ['665f1c2e9b1d4a0012345702', '665f1c2e9b1d4a0012345701'],
+          },
+          lessonIds: { type: 'array', items: { type: 'string' } },
         },
       },
       Me: {
