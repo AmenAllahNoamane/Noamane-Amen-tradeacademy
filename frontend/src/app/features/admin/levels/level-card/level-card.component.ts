@@ -7,7 +7,7 @@ import { LevelLabelPipe } from '../../../../shared/pipes/level-label.pipe';
 const PRICE_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
 /**
- * Carte d'un niveau dans l'administration (F06) : titre, description, tarifs 6 mois / 1 an, contenu.
+ * Carte d'un niveau dans l'administration (F06) : titre, description, points forts, tarifs 6 mois / 1 an, contenu.
  * Composant PRÉSENTATIONNEL :
  * - @Input level : le niveau à afficher ; @Input featured : mise en avant (niveau 2, comme la landing) ;
  * - @Output edit : clic sur « Modifier » (la page ouvre alors le formulaire).
@@ -32,7 +32,27 @@ const PRICE_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }
       </div>
 
       <h2 [id]="'level-title-' + level.number" class="mt-4 font-display text-title-lg mobile:text-title-lg-m">{{ level.title }}</h2>
-      <p class="mt-3 flex-1 text-body text-text-muted">{{ level.description || 'Aucune description.' }}</p>
+      <p class="mt-3 text-body text-text-muted">{{ level.description || 'Aucune description.' }}</p>
+
+      <!-- Points forts, dans l'ordre choisi par l'admin (ceux qu'affiche la landing). -->
+      <div class="mt-5 flex-1">
+        @if (level.features.length > 0) {
+          <ul class="space-y-2" [attr.aria-label]="'Points forts du niveau ' + level.title">
+            @for (feature of level.features; track $index) {
+              <li class="flex items-start gap-2 text-label">
+                <svg class="mt-0.5 shrink-0 text-accent-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                <span>{{ feature }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="rounded-sm border border-warning-border bg-warning-bg px-3 py-2 text-caption text-warning">
+            Aucun point fort : la carte de la page d'accueil sera vide. Cliquez sur « Modifier » pour en ajouter.
+          </p>
+        }
+      </div>
 
       <!-- Tarifs : chiffres tabulaires, le tarif 6 mois en grand. -->
       <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-border-subtle pt-5">

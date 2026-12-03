@@ -11,7 +11,7 @@ import { LevelFormComponent } from './level-form/level-form.component';
 /**
  * Page « Niveaux et tarifs » (F06), URL /admin/levels.
  * Les 3 niveaux sont FIXES : ni création ni suppression, seulement la modification du titre,
- * de la description et des tarifs. Une carte (LevelCard) par niveau ; « Modifier » remplace la carte
+ * de la description, des points forts et des tarifs. Une carte (LevelCard) par niveau ; « Modifier » remplace la carte
  * par le formulaire (LevelForm). Après PUT /levels/:id, la carte est mise à jour sans recharger la page.
  * Le backend vérifie lui-même le rôle ADMIN et les règles (tarif > 0) : le formulaire n'est qu'un confort.
  */
@@ -23,8 +23,8 @@ import { LevelFormComponent } from './level-form/level-form.component';
       <p class="eyebrow">Administration</p>
       <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Niveaux et tarifs</h1>
       <p class="mt-3 max-w-2xl text-body text-text-muted">
-        Les trois niveaux sont fixes. Modifiez leur titre, leur description et leurs tarifs : ils s'affichent
-        sur la page d'accueil et dans les demandes d'inscription.
+        Les trois niveaux sont fixes. Modifiez leur titre, leur description, leurs points forts et leurs tarifs :
+        ils s'affichent sur la page d'accueil et dans les demandes d'inscription.
       </p>
     </header>
 
@@ -43,7 +43,12 @@ import { LevelFormComponent } from './level-form/level-form.component';
       } @else {
         <div class="grid grid-cols-3 gap-4 tablet:grid-cols-1">
           @for (level of levels(); track level._id; let i = $index) {
-            <div class="animate-page-rise" [style.animation-delay.ms]="i * 50">
+            <!-- En modification, le formulaire prend toute la ligne : il faut de la place pour les points forts. -->
+            <div
+              class="animate-page-rise"
+              [class.col-span-full]="editingId() === level._id"
+              [style.animation-delay.ms]="i * 50"
+            >
               @if (editingId() === level._id) {
                 <app-level-form
                   [level]="level"
