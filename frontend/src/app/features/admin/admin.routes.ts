@@ -14,6 +14,8 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () =>
       import('./dashboard/admin-dashboard-page.component').then((m) => m.AdminDashboardPageComponent),
   },
+  // Ancienne adresse /admin/dashboard : redirigée vers /admin (URL principale du tableau de bord).
+  { path: 'dashboard', redirectTo: '', pathMatch: 'full' },
   {
     path: 'users',
     title: 'Apprenants · TradeAcademy',
