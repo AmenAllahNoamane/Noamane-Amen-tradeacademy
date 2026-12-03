@@ -10,6 +10,7 @@ import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
  * - @Input module / number / expanded : données reçues du parent ;
  * - @Output toggle : le parent décide d'ouvrir ou fermer (c'est lui qui garde l'état).
  * Chaque leçon est un lien vers /lessons/:id (statut vu / non vu + durée au format horloge).
+ * Réutilisé par le lecteur de leçon : @Input currentLessonId met en avant la leçon ouverte.
  */
 @Component({
   selector: 'app-module-accordion',
@@ -52,14 +53,22 @@ import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
             <li>
               <a
                 [routerLink]="['/lessons', lesson._id]"
-                class="flex items-center gap-4 px-card py-3 transition-colors duration-fast hover:bg-surface-raised mobile:px-card-m"
+                class="flex items-center gap-4 border-l-2 px-card py-3 transition-colors duration-fast hover:bg-surface-raised mobile:px-card-m"
+                [class.border-transparent]="lesson._id !== currentLessonId"
+                [class.border-accent-light]="lesson._id === currentLessonId"
+                [class.bg-surface-raised]="lesson._id === currentLessonId"
+                [attr.aria-current]="lesson._id === currentLessonId ? 'page' : null"
               >
-                <!-- Statut : coche pleine = terminée, cercle vide = pas encore vue -->
+                <!-- Statut : coche pleine = terminée, lecture = leçon ouverte, cercle vide = pas encore vue -->
                 @if (lesson.completed) {
                   <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-text-on-accent">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="m5 12 5 5 9-10" />
                     </svg>
+                  </span>
+                } @else if (lesson._id === currentLessonId) {
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent-light text-accent-light" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7L8 5Z" /></svg>
                   </span>
                 } @else {
                   <span class="h-7 w-7 shrink-0 rounded-full border border-border-strong" aria-hidden="true"></span>
@@ -91,6 +100,8 @@ export class ModuleAccordionComponent {
   @Input({ required: true }) number!: number;
   /** Module ouvert (leçons visibles) ou replié. */
   @Input() expanded = true;
+  /** Leçon ouverte dans le lecteur (mise en avant + aria-current), null sur la page formation. */
+  @Input() currentLessonId: string | null = null;
 
   /** Demande d'ouverture / fermeture : émet l'identifiant du module. */
   @Output() toggle = new EventEmitter<string>();
