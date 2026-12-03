@@ -10,7 +10,7 @@ const LEVEL: Level = {
   description: 'Construire votre méthode.',
   price: 890,
   yearlyPrice: 1340,
-  features: [],
+  features: ['Price action', 'Plan de trading guidé'],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -35,7 +35,9 @@ describe('LevelFormComponent', () => {
       description: 'Construire votre méthode.',
       price: 890,
       yearlyPrice: 1340,
+      features: ['Price action', 'Plan de trading guidé'],
     });
+    expect(component.features.length).toBe(2);
     expect(component.form.valid).toBeTrue();
   });
 
@@ -74,7 +76,13 @@ describe('LevelFormComponent', () => {
     component.form.controls.title.setValue('  Intermédiaire+  ');
     component.form.controls.price.setValue(950);
     component.submit();
-    expect(emitted).toEqual({ title: 'Intermédiaire+', description: 'Construire votre méthode.', price: 950, yearlyPrice: 1340 });
+    expect(emitted).toEqual({
+      title: 'Intermédiaire+',
+      description: 'Construire votre méthode.',
+      price: 950,
+      yearlyPrice: 1340,
+      features: ['Price action', 'Plan de trading guidé'],
+    });
   });
 
   it('affiche sous le champ l’erreur `details` renvoyée par l’API', () => {
@@ -82,5 +90,61 @@ describe('LevelFormComponent', () => {
     fixture.detectChanges();
     expect(component.form.controls.price.hasError('server')).toBeTrue();
     expect(element.textContent).toContain('Le prix doit être strictement supérieur à 0');
+  });
+
+  describe('points forts (FormArray)', () => {
+    it('ajoute un point fort vide, obligatoire, et en limite le nombre à 8', () => {
+      component.addFeature();
+      expect(component.features.length).toBe(3);
+      expect(component.features.at(2).hasError('required')).toBeTrue();
+      expect(component.form.invalid).toBeTrue();
+
+      for (let i = 0; i < 10; i++) component.addFeature();
+      expect(component.features.length).toBe(8);
+    });
+
+    it('applique la règle de 3 à 80 caractères (sans compter les espaces)', () => {
+      const control = component.features.at(0);
+      control.setValue('  ab  ');
+      expect(control.hasError('trimmedLength')).toBeTrue();
+      control.setValue('x'.repeat(81));
+      expect(control.hasError('trimmedLength')).toBeTrue();
+      control.setValue('abc');
+      expect(control.valid).toBeTrue();
+    });
+
+    it('supprime un point fort mais en garde toujours au moins un', () => {
+      component.removeFeature(0);
+      expect(component.features.getRawValue()).toEqual(['Plan de trading guidé']);
+      component.removeFeature(0);
+      expect(component.features.length).toBe(1);
+    });
+
+    it('réordonne les points forts (monter / descendre) et émet cet ordre', () => {
+      component.moveFeature(1, -1);
+      expect(component.features.getRawValue()).toEqual(['Plan de trading guidé', 'Price action']);
+      component.moveFeature(0, -1); // déjà en tête : rien ne change
+      expect(component.features.getRawValue()).toEqual(['Plan de trading guidé', 'Price action']);
+
+      let emitted: LevelUpdate | undefined;
+      component.save.subscribe((value) => (emitted = value));
+      component.submit();
+      expect(emitted?.features).toEqual(['Plan de trading guidé', 'Price action']);
+    });
+
+    it('affiche l’erreur API « features.1 » sous le 2e point fort', () => {
+      fixture.componentRef.setInput('serverErrors', { 'features.1': 'Un point fort doit contenir au moins 3 caractères' });
+      fixture.detectChanges();
+      expect(component.features.at(1).hasError('server')).toBeTrue();
+      expect(element.textContent).toContain('Un point fort doit contenir au moins 3 caractères');
+    });
+
+    it('affiche les points forts saisis dans l’aperçu', () => {
+      component.features.at(0).setValue('  Vidéos HD  ');
+      fixture.detectChanges();
+      const preview = element.querySelector('[aria-label="Aperçu des points forts"]');
+      expect(preview?.textContent).toContain('Vidéos HD');
+      expect(preview?.textContent).toContain('Plan de trading guidé');
+    });
   });
 });

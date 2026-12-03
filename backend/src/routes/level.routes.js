@@ -71,9 +71,10 @@ router.get('/:id', controller.getOne);
  *     tags: [Levels]
  *     summary: Modifier un niveau
  *     description: >
- *       Réservé à l'administrateur. Modifie le titre, la description et/ou le tarif d'un niveau
- *       (mise à jour partielle : seuls les champs envoyés changent). Le tarif doit être strictement positif.
- *       Le numéro du niveau n'est pas modifiable (champ ignoré s'il est envoyé).
+ *       Réservé à l'administrateur. Modifie le titre, la description, les tarifs et/ou les points forts
+ *       d'un niveau (mise à jour partielle : seuls les champs envoyés changent). Les tarifs doivent être
+ *       strictement positifs. `features` remplace toute la liste : de 1 à 8 points de 3 à 80 caractères,
+ *       enregistrés dans l'ordre envoyé. Le numéro du niveau n'est pas modifiable (champ ignoré s'il est envoyé).
  *     security: [{ bearerAuth: [] }]
  *     parameters:
  *       - in: path
@@ -97,7 +98,16 @@ router.get('/:id', controller.getOne);
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
- *             example: { message: 'Données invalides', details: { price: 'Le prix doit être strictement supérieur à 0' } }
+ *             examples:
+ *               prix:
+ *                 summary: Tarif nul
+ *                 value: { message: 'Données invalides', details: { price: 'Le prix doit être strictement supérieur à 0' } }
+ *               pointFort:
+ *                 summary: Point fort trop court (3e de la liste)
+ *                 value: { message: 'Données invalides', details: { features.2: 'Un point fort doit contenir au moins 3 caractères' } }
+ *               aucunPointFort:
+ *                 summary: Liste vide
+ *                 value: { message: 'Données invalides', details: { features: 'Ajoutez au moins un point fort' } }
  *       401:
  *         description: Jeton absent, invalide ou expiré
  *         content:

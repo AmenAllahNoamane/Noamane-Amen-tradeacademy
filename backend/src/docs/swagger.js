@@ -416,8 +416,10 @@ const definition = {
           yearlyPrice: { type: 'number', exclusiveMinimum: true, minimum: 0, example: 680 },
           features: {
             type: 'array',
+            description: 'Points forts affichés sur la carte du niveau (landing), dans l’ordre envoyé',
+            minItems: 1,
             maxItems: 8,
-            items: { type: 'string', minLength: 1, maxLength: 120 },
+            items: { type: 'string', minLength: 3, maxLength: 80 },
             example: ['Vidéos et supports PDF', 'Suivi de progression'],
           },
         },
