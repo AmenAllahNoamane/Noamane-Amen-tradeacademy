@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, debounceTime, map, of, startWith, switchMap } from 'rxjs';
 
@@ -230,6 +230,15 @@ export class RequestListPageComponent implements OnInit {
       ? `La demande de ${name} sera définitivement supprimée. Un compte déjà créé n'est pas touché.`
       : `La demande de ${name} passera au statut « Refusée ». Vous pourrez la rouvrir plus tard.`;
   });
+
+  /**
+   * Paramètre d'URL ?id=… (lié automatiquement grâce à withComponentInputBinding) :
+   * le tableau de bord ouvre ainsi directement une demande précise.
+   * Si elle n'est pas dans la page affichée, la première demande est montrée (comportement habituel).
+   */
+  @Input() set id(id: string | undefined) {
+    this.selectedId.set(id ?? null);
+  }
 
   ngOnInit(): void {
     this.counts.refresh(); // compteurs des onglets à jour en arrivant sur la page
