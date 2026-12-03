@@ -179,16 +179,8 @@
           </p>
         </div>
       </section>
-      <section class="rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m">
-        <p class="text-body-sm text-text-muted">Formations terminées</p>
-        <p class="mt-3 font-display text-stat-lg mobile:text-stat-lg-m">{{ counts().completed }}</p>
-        <p class="mt-1 font-mono text-caption text-text-muted">sur {{ counts().accessible }} accessibles</p>
-      </section>
-      <section class="rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m">
-        <p class="text-body-sm text-text-muted">Formations en cours</p>
-        <p class="mt-3 font-display text-stat-lg mobile:text-stat-lg-m">{{ counts().started }}</p>
-        <p class="mt-1 font-mono text-caption text-text-muted">{{ counts().locked }} verrouillées</p>
-      </section>
+      <app-stat-card label="Formations terminées" [value]="counts().completed" [hint]="'sur ' + counts().accessible + ' accessibles'" />
+      <app-stat-card label="Formations en cours" [value]="counts().started" [hint]="counts().locked + ' verrouillées'" />
     </div>
 
     <!-- Grille des formations (accessibles + verrouillées) -->
