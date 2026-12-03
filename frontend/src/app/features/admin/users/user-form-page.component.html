@@ -1,0 +1,201 @@
+<a routerLink="/admin/users" class="eyebrow inline-flex items-center gap-2 hover:text-text">
+  <span aria-hidden="true">‹</span> Administration · Apprenants
+</a>
+<h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">
+  {{ isEdit ? "Modifier l'apprenant" : 'Créer un compte' }}
+</h1>
+<p class="mt-3 text-body text-text-muted">
+  @if (isEdit) {
+    Identité, niveau attribué et durée d'accès. L'activation se gère depuis la liste.
+  } @else {
+    Un mot de passe temporaire est généré : l'apprenant devra le changer à sa première connexion.
+  }
+</p>
+
+@if (created(); as result) {
+  <!-- Création réussie : mot de passe temporaire affiché UNE SEULE FOIS -->
+  <section class="mt-10 max-w-2xl animate-page-rise rounded-md border border-success-border bg-surface p-card" aria-labelledby="created-title">
+    <p class="eyebrow text-success">Compte créé</p>
+    <h2 id="created-title" class="mt-3 font-display text-title-md">
+      {{ result.user.firstName }} {{ result.user.lastName }}
+    </h2>
+    <p class="mt-2 text-body text-text-muted">
+      {{ result.user.email }} · Niveau {{ result.enrollment.level.number }} · accès jusqu'au
+      {{ result.enrollment.endDate | date: 'dd/MM/yyyy' }}
+    </p>
+
+    <p class="form-label mt-8">Mot de passe temporaire</p>
+    <div class="flex flex-wrap items-center gap-3">
+      <code class="rounded-md border border-border-strong bg-bg-sunken px-4 py-3 font-mono text-body tracking-wide select-all">
+        {{ result.temporaryPassword }}
+      </code>
+      <button type="button" class="btn-secondary h-btn-sm px-4" (click)="copyPassword(result.temporaryPassword)">
+        {{ copied() ? 'Copié' : 'Copier' }}
+      </button>
+    </div>
+    <p class="mt-4 rounded-md border border-warning-border bg-warning-bg px-4 py-3 text-body-sm text-warning" role="note">
+      Ce mot de passe ne sera plus affiché. Transmettez-le à l'apprenant maintenant ; il devra le remplacer à sa
+      première connexion.
+    </p>
+
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a routerLink="/admin/users" class="btn-primary">Retour à la liste</a>
+      <button type="button" class="btn-secondary" (click)="createAnother()">Créer un autre compte</button>
+    </div>
+  </section>
+} @else if (loading()) {
+  <!-- Squelette pendant le chargement de l'apprenant -->
+  <div class="mt-10 max-w-3xl space-y-4" aria-busy="true" aria-label="Chargement">
+    <div class="h-48 animate-pulse rounded-md bg-surface"></div>
+    <div class="h-40 animate-pulse rounded-md bg-surface"></div>
+  </div>
+} @else if (loadError()) {
+  <div class="mt-10 max-w-3xl rounded-md border border-error-border bg-error-bg p-6" role="alert">
+    <p class="text-body font-semibold text-error">{{ loadError() }}</p>
+    <div class="mt-4 flex gap-3">
+      <button type="button" class="btn-secondary" (click)="loadStudent(id!)">Réessayer</button>
+      <a routerLink="/admin/users" class="btn-secondary">Retour à la liste</a>
+    </div>
+  </div>
+} @else {
+  <form class="mt-10 max-w-3xl space-y-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (student(); as current) {
+      <div class="flex flex-wrap items-center gap-4 text-body-sm text-text-muted">
+        <app-status-badge [status]="current.isActive ? 'active' : 'inactive'" />
+        <span>Compte créé le {{ current.createdAt | date: 'dd/MM/yyyy' }}</span>
+        @if (current.mustChangePassword) {
+          <span>· mot de passe temporaire pas encore changé</span>
+        }
+      </div>
+    }
+
+    <!-- Identité -->
+    <fieldset class="rounded-md border border-border-subtle bg-surface p-card">
+      <legend class="sr-only">Identité</legend>
+      <p class="eyebrow">Identité</p>
+
+      <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 mobile:grid-cols-1">
+        <div>
+          <label for="firstName" class="form-label">Prénom</label>
+          <input id="firstName" type="text" class="form-input" formControlName="firstName" autocomplete="off"
+            [attr.aria-invalid]="showError('firstName')" aria-describedby="firstName-error" />
+          @if (showError('firstName')) {
+            <p id="firstName-error" class="form-error">
+              {{ serverError('firstName') ?? (form.controls.firstName.hasError('maxlength') ? '50 caractères au maximum.' : 'Le prénom est obligatoire.') }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="lastName" class="form-label">Nom</label>
+          <input id="lastName" type="text" class="form-input" formControlName="lastName" autocomplete="off"
+            [attr.aria-invalid]="showError('lastName')" aria-describedby="lastName-error" />
+          @if (showError('lastName')) {
+            <p id="lastName-error" class="form-error">
+              {{ serverError('lastName') ?? (form.controls.lastName.hasError('maxlength') ? '50 caractères au maximum.' : 'Le nom est obligatoire.') }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="email" class="form-label">E-mail</label>
+          <input id="email" type="email" class="form-input" formControlName="email" autocomplete="off"
+            [attr.aria-invalid]="showError('email')" aria-describedby="email-hint email-error" />
+          @if (form.controls.email.pending) {
+            <p id="email-hint" class="mt-2 text-caption text-text-muted" aria-live="polite">Vérification de l'e-mail…</p>
+          }
+          @if (showError('email')) {
+            <p id="email-error" class="form-error">
+              @if (serverError('email'); as message) {
+                {{ message }}
+              } @else if (form.controls.email.hasError('required')) {
+                L'e-mail est obligatoire.
+              } @else if (form.controls.email.hasError('emailTaken')) {
+                Cet e-mail est déjà utilisé par un autre compte.
+              } @else {
+                Format d'e-mail invalide.
+              }
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="phone" class="form-label">Téléphone</label>
+          <input id="phone" type="tel" class="form-input" formControlName="phone" placeholder="+216 20 123 456" autocomplete="off"
+            [attr.aria-invalid]="showError('phone')" aria-describedby="phone-error" />
+          @if (showError('phone')) {
+            <p id="phone-error" class="form-error">
+              {{ serverError('phone') ?? (form.controls.phone.hasError('required') ? 'Le téléphone est obligatoire.' : phoneErrorMessage) }}
+            </p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Accès : niveau attribué + durée -->
+    <fieldset class="rounded-md border border-border-subtle bg-surface p-card">
+      <legend class="sr-only">Accès</legend>
+      <p class="eyebrow">Accès</p>
+      <p class="mt-2 text-body-sm text-text-muted">
+        Accès cumulatif : un apprenant de niveau 3 voit aussi les niveaux 1 et 2. La date de fin est calculée par le serveur.
+      </p>
+
+      <div class="mt-6 grid grid-cols-3 gap-x-4 gap-y-6 tablet:grid-cols-2 mobile:grid-cols-1">
+        <div>
+          <label for="level" class="form-label">Niveau attribué</label>
+          <select id="level" class="form-input bg-bg" formControlName="level">
+            @for (option of levelOptions; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          </select>
+          @if (serverError('level'); as message) {
+            <p class="form-error">{{ message }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="durationMonths" class="form-label">Durée d'accès</label>
+          <select id="durationMonths" class="form-input bg-bg" formControlName="durationMonths">
+            @for (option of durationOptions; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          </select>
+          @if (serverError('durationMonths'); as message) {
+            <p class="form-error">{{ message }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="startDate" class="form-label">Date de début</label>
+          <input id="startDate" type="date" class="form-input" formControlName="startDate"
+            [attr.aria-invalid]="showError('startDate')" aria-describedby="startDate-error" />
+          @if (showError('startDate')) {
+            <p id="startDate-error" class="form-error">{{ serverError('startDate') ?? 'La date de début est obligatoire.' }}</p>
+          }
+        </div>
+      </div>
+
+      @if (currentEnrollment(); as enrollment) {
+        <p class="mt-6 text-body-sm text-text-muted">
+          Inscription actuelle : du {{ enrollment.startDate | date: 'dd/MM/yyyy' }} au
+          {{ enrollment.endDate | date: 'dd/MM/yyyy' }}{{ enrollment.isExpired ? ' (expirée)' : '' }}.
+        </p>
+      } @else if (isEdit) {
+        <p class="mt-6 text-body-sm text-warning">Aucune inscription : l'enregistrement en créera une.</p>
+      }
+    </fieldset>
+
+    @if (errorMessage()) {
+      <p class="rounded-md border border-error-border bg-error-bg px-4 py-3 text-label font-semibold text-error" role="alert">
+        {{ errorMessage() }}
+      </p>
+    }
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn-primary" [disabled]="submitting() || form.pending">
+        {{ submitting() ? 'Enregistrement…' : isEdit ? 'Enregistrer' : 'Créer le compte' }}
+      </button>
+      <a routerLink="/admin/users" class="btn-secondary">Annuler</a>
+    </div>
+  </form>
+}

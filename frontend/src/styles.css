@@ -81,4 +81,11 @@
       font-body text-button font-bold uppercase text-text transition duration-fast ease-standard
       hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-50;
   }
+
+  /* Bouton d'action destructrice (désactiver, supprimer) : texte et bordure « error » */
+  .btn-danger {
+    @apply inline-flex h-btn items-center justify-center gap-2 rounded-xs border border-error-border bg-error-bg px-6
+      font-body text-button font-bold uppercase text-error transition duration-fast ease-standard
+      hover:border-error disabled:cursor-not-allowed disabled:opacity-50;
+  }
 }
