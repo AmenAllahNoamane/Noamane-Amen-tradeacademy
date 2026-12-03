@@ -2,9 +2,10 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, of, switchMap } from 'rxjs';
+import { Observable, of, switchMap, tap } from 'rxjs';
 
 import {
+  ContactRequest,
   DurationMonths,
   Enrollment,
   EnrollmentUpdate,
@@ -13,9 +14,11 @@ import {
   UserDetail,
 } from '../../../core/models';
 import { apiErrorMessage, readApiError } from '../../../core/services/api-error.util';
+import { ContactRequestService } from '../../../core/services/contact-request.service';
 import { EnrollmentService } from '../../../core/services/enrollment.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { UserService } from '../../../core/services/user.service';
+import { RequestCountsStore } from '../../../core/stores/request-counts.store';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { LEVEL_LABELS } from '../../../shared/pipes/level-label.pipe';
 import { PHONE_ERROR_MESSAGE, normalizePhone, phoneValidator } from '../../../shared/validators/phone.validator';
@@ -33,6 +36,15 @@ function today(): string {
 }
 
 /**
+ * « Ali Ben Salah » → { firstName: 'Ali', lastName: 'Ben Salah' } : MÊME règle que le backend
+ * (splitFullName) — premier mot = prénom, le reste = nom ; un seul mot sert de prénom et de nom.
+ */
+export function splitFullName(fullName: string): { firstName: string; lastName: string } {
+  const words = fullName.trim().split(/\s+/);
+  return { firstName: words[0], lastName: words.slice(1).join(' ') || words[0] };
+}
+
+/**
  * Création (/admin/users/new) ET modification (/admin/users/:id/edit) d'un apprenant : une seule page,
  * le mode dépend de la présence du paramètre de route :id (lié par withComponentInputBinding()).
  *
@@ -40,6 +52,9 @@ function today(): string {
  * - Accès : niveau attribué, durée (6 mois / 1 an) et date de début de l'inscription.
  * - Création : l'API génère un mot de passe temporaire, affiché UNE SEULE FOIS ici.
  * - Modification : PUT /users/:id (identité) puis, si l'accès a changé, PUT /users/:id/enrollment.
+ * - Depuis une demande (/admin/users/new?fromRequest=<id>, issue #18) : formulaire pré-rempli avec la
+ *   demande ; à l'envoi, la demande est marquée ACCEPTED si besoin, puis
+ *   POST /contact-requests/:id/create-account crée le compte ET le relie à la demande.
  */
 @Component({
   selector: 'app-user-form-page',
@@ -53,9 +68,13 @@ export class UserFormPageComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly userService = inject(UserService);
   private readonly enrollmentService = inject(EnrollmentService);
+  private readonly contactRequestService = inject(ContactRequestService);
+  private readonly requestCounts = inject(RequestCountsStore);
 
   /** Paramètre :id (absent en création), lié par withComponentInputBinding(). */
   @Input() id?: string;
+  /** Paramètre de requête ?fromRequest=<id> (création depuis une demande), lié lui aussi par withComponentInputBinding(). */
+  @Input() fromRequest?: string;
 
   protected readonly form = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(50)]],
@@ -90,6 +109,8 @@ export class UserFormPageComponent implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   /** Apprenant chargé (modification) : sert à l'en-tête et à comparer l'inscription. */
   protected readonly student = signal<UserDetail | null>(null);
+  /** Demande d'inscription à l'origine du compte (mode « depuis une demande » uniquement). */
+  protected readonly sourceRequest = signal<ContactRequest | null>(null);
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -101,14 +122,59 @@ export class UserFormPageComponent implements OnInit {
     return !!this.id;
   }
 
+  /** Création depuis une demande d'inscription (et pas une modification). */
+  get isFromRequest(): boolean {
+    return !this.id && !!this.fromRequest;
+  }
+
   ngOnInit(): void {
     // Les @Input de route sont déjà renseignés ici (ils ne le sont pas encore dans le constructeur).
+    this.load();
+  }
+
+  /** Chargement initial (et bouton « Réessayer ») : l'apprenant à modifier ou la demande source. */
+  protected load(): void {
     if (this.id) {
       this.loadStudent(this.id);
+    } else if (this.fromRequest) {
+      this.loadRequest(this.fromRequest);
     }
   }
 
-  protected loadStudent(id: string): void {
+  /** GET /contact-requests/:id puis pré-remplissage : nom découpé, e-mail, téléphone, niveau souhaité. */
+  private loadRequest(id: string): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.contactRequestService.getById(id).subscribe({
+      next: (request) => {
+        this.loading.set(false);
+        // Mêmes règles que le backend (409), vérifiées ici pour un message clair dès l'ouverture.
+        if (request.user) {
+          this.loadError.set('Un compte a déjà été créé depuis cette demande.');
+          return;
+        }
+        if (request.status === 'REJECTED') {
+          this.loadError.set('Cette demande est refusée : rouvrez-la avant de créer le compte.');
+          return;
+        }
+        this.sourceRequest.set(request);
+        this.form.patchValue({
+          ...splitFullName(request.fullName),
+          email: request.email,
+          phone: request.phone,
+          level: request.desiredLevel,
+        });
+        // Touché d'office : si l'e-mail est déjà pris (uniqueEmailValidator), l'erreur s'affiche tout de suite.
+        this.form.controls.email.markAsTouched();
+      },
+      error: (err) => {
+        this.loadError.set(apiErrorMessage(err, 'Impossible de charger la demande.'));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  private loadStudent(id: string): void {
     this.loading.set(true);
     this.loadError.set(null);
     this.userService.getById(id).subscribe({
@@ -151,8 +217,11 @@ export class UserFormPageComponent implements OnInit {
       phone: normalizePhone(value.phone),
     };
 
+    const source = this.sourceRequest();
     if (this.id) {
       this.saveChanges(this.id, identity);
+    } else if (this.isFromRequest && source) {
+      this.createFromRequest(source, identity);
     } else {
       this.userService
         .create({ ...identity, level: value.level, durationMonths: value.durationMonths, startDate: value.startDate })
@@ -165,6 +234,43 @@ export class UserFormPageComponent implements OnInit {
           error: (err) => this.onSaveError(err),
         });
     }
+  }
+
+  /**
+   * Création depuis une demande. L'API exige une demande ACCEPTED : si elle ne l'est pas encore,
+   * on la passe d'abord à ACCEPTED (PATCH /status), PUIS (switchMap) on crée le compte.
+   * E-mail et téléphone ne sont pas envoyés : le backend les reprend de la demande.
+   */
+  private createFromRequest(request: ContactRequest, identity: { firstName: string; lastName: string }): void {
+    const { level, durationMonths, startDate } = this.form.getRawValue();
+    const accept$: Observable<unknown> =
+      request.status === 'ACCEPTED'
+        ? of(null)
+        : this.contactRequestService
+            .updateStatus(request._id, 'ACCEPTED')
+            .pipe(tap((updated) => this.sourceRequest.set(updated))); // si la création échoue, on ne ré-accepte pas
+
+    accept$
+      .pipe(
+        switchMap(() =>
+          this.contactRequestService.createAccount(request._id, {
+            firstName: identity.firstName,
+            lastName: identity.lastName,
+            level,
+            durationMonths,
+            startDate,
+          }),
+        ),
+      )
+      .subscribe({
+        next: (response) => {
+          this.created.set(response);
+          this.submitting.set(false);
+          this.requestCounts.refresh(); // badge et onglets de la page Demandes
+          this.toast.success('Compte apprenant créé depuis la demande.');
+        },
+        error: (err) => this.onSaveError(err),
+      });
   }
 
   /** Modification : identité d'abord, puis l'inscription seulement si le niveau / la durée / la date ont changé. */
