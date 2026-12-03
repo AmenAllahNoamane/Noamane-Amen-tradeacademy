@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-import { ContactStatus, UserStatus } from '../../core/models';
+import { ContactStatus, CourseProgressStatus, UserStatus } from '../../core/models';
 
 /**
  * Statut AFFICHÉ d'un apprenant : les 3 statuts de l'API + « expiring » (actif mais l'accès se
@@ -11,8 +11,11 @@ export type UserDisplayStatus = UserStatus | 'expiring';
 /** État de publication d'une formation (champ isPublished), pour le badge « Publiée / Brouillon ». */
 export type PublicationStatus = 'published' | 'draft';
 
-/** Libellés français des statuts d'apprenant (liste admin) et des demandes de contact. */
-export const STATUS_LABELS: Record<UserDisplayStatus | ContactStatus | PublicationStatus, string> = {
+/** Libellés français des statuts : apprenants, demandes de contact, publication, progression. */
+/** Tous les statuts connus du pipe (et du composant StatusBadge). */
+export type AnyStatus = UserDisplayStatus | ContactStatus | PublicationStatus | CourseProgressStatus;
+
+export const STATUS_LABELS: Record<AnyStatus, string> = {
   // Apprenants (statut calculé par l'API, + « expiring » calculé pour l'affichage)
   active: 'Actif',
   expiring: 'Expire bientôt',
@@ -26,6 +29,11 @@ export const STATUS_LABELS: Record<UserDisplayStatus | ContactStatus | Publicati
   // Formations
   published: 'Publiée',
   draft: 'Brouillon',
+  // Progression d'un apprenant dans une formation (cartes du tableau de bord)
+  completed: 'Terminée',
+  started: 'En cours',
+  not_started: 'À commencer',
+  locked: 'Verrouillée',
 };
 
 /**
@@ -36,7 +44,7 @@ export const STATUS_LABELS: Record<UserDisplayStatus | ContactStatus | Publicati
  */
 @Pipe({ name: 'statusLabel', standalone: true, pure: true })
 export class StatusLabelPipe implements PipeTransform {
-  transform(status: UserDisplayStatus | ContactStatus | PublicationStatus | string | null | undefined): string {
+  transform(status: AnyStatus | string | null | undefined): string {
     if (!status) {
       return '';
     }

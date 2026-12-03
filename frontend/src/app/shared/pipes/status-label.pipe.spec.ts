@@ -15,6 +15,13 @@ describe('StatusLabelPipe', () => {
     expect(pipe.transform('expiring')).toBe('Expire bientôt');
   });
 
+  it('traduit la progression dans une formation', () => {
+    expect(pipe.transform('completed')).toBe('Terminée');
+    expect(pipe.transform('started')).toBe('En cours');
+    expect(pipe.transform('not_started')).toBe('À commencer');
+    expect(pipe.transform('locked')).toBe('Verrouillée');
+  });
+
   it('renvoie une chaîne vide pour une valeur absente', () => {
     expect(pipe.transform(null)).toBe('');
     expect(pipe.transform(undefined)).toBe('');
