@@ -1,19 +1,30 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
+import { CountUpDirective } from '../../directives/count-up.directive';
+
 /**
  * Carte de statistique « libellé / grand chiffre / précision » (maquette « Apprenant · Tableau de bord »).
  * Composant PRÉSENTATIONNEL : il affiche ce qu'on lui donne (@Input), sans aucune logique métier.
  *
  * Utilisation : <app-stat-card label="Leçons terminées" [value]="12" hint="sur 30 leçons" />
- * Utilisé par : tableau de bord apprenant (formations terminées / en cours), page profil (progression).
+ * Contenu projeté (ng-content) facultatif sous la précision, ex. <app-progress-bar /> à l'intérieur.
+ * Utilisé par : tableau de bord apprenant (formations terminées / en cours), page profil (progression),
+ * tableau de bord administrateur (avec [animated]="true" : compteur animé de 0 à la valeur).
  */
 @Component({
   selector: 'app-stat-card',
+  imports: [CountUpDirective],
   template: `
     <section class="h-full rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m">
       <p class="text-body-sm text-text-muted">{{ label }}</p>
       <p class="mt-3 font-display text-stat-lg mobile:text-stat-lg-m">
-        {{ value }}
+        @if (animated && isNumber) {
+          <!-- Chiffres intermédiaires masqués aux lecteurs d'écran ; la valeur finale est lue via sr-only. -->
+          <span class="tabular-nums" aria-hidden="true" [appCountUp]="numericValue"></span>
+          <span class="sr-only">{{ value }}</span>
+        } @else {
+          {{ value }}
+        }
         @if (unit) {
           <span class="text-body text-text-muted">{{ unit }}</span>
         }
@@ -21,6 +32,8 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
       @if (hint) {
         <p class="mt-1 font-mono text-caption text-text-muted">{{ hint }}</p>
       }
+      <!-- Contenu facultatif projeté par le parent (ex. une barre de progression) -->
+      <ng-content />
     </section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,4 +47,14 @@ export class StatCardComponent {
   @Input() unit = '';
   /** Précision facultative sous la valeur (ex. « sur 4 accessibles »). */
   @Input() hint = '';
+  /** true : la valeur (si c'est un nombre) monte de 0 à sa valeur à l'affichage (directive countUp). */
+  @Input() animated = false;
+
+  protected get isNumber(): boolean {
+    return typeof this.value === 'number';
+  }
+
+  protected get numericValue(): number {
+    return Number(this.value);
+  }
 }

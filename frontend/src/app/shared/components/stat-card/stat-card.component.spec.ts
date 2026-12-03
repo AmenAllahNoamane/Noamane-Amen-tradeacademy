@@ -35,4 +35,15 @@ describe('StatCardComponent', () => {
     expect(element.querySelectorAll('p').length).toBe(2);
     expect(element.querySelector('span')).toBeNull();
   });
+
+  it('avec [animated], garde la valeur finale lisible par les lecteurs d’écran', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList); // reduced-motion
+    fixture.componentRef.setInput('label', 'Apprenants');
+    fixture.componentRef.setInput('value', 312);
+    fixture.componentRef.setInput('animated', true);
+    fixture.detectChanges();
+
+    expect(element.querySelector('[aria-hidden="true"]')?.textContent).toBe('312');
+    expect(element.querySelector('.sr-only')?.textContent?.trim()).toBe('312');
+  });
 });
