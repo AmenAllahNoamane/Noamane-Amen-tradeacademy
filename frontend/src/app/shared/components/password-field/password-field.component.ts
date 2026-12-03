@@ -7,7 +7,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
  * (@Input control) et prévient le parent quand la visibilité change (@Output visibilityChange).
  * La validation et les messages d'erreur restent dans la page parente (elle connaît ses règles).
  *
- * Utilisé par : page de connexion (1 fois), page de changement de mot de passe (3 fois).
+ * Utilisé par : page de connexion (1 fois), formulaire partagé de changement de mot de passe (3 fois).
  */
 @Component({
   selector: 'app-password-field',
