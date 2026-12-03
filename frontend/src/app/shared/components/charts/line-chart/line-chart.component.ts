@@ -86,7 +86,9 @@ export class LineChartComponent implements OnChanges {
           data: this.data.map((point) => point.value),
           borderColor: accent,
           borderWidth: 2,
-          tension: 0.35, // courbe adoucie
+          // Courbe adoucie « monotone » : contrairement à une simple tension,
+          // elle ne dépasse jamais les points, donc ne passe pas sous 0 entre deux semaines.
+          cubicInterpolationMode: 'monotone',
           fill: true,
           // Dégradé vertical : accent à 22 % en haut → transparent en bas (calculé quand la zone est connue).
           backgroundColor: (context: ScriptableContext<'line'>) => {
