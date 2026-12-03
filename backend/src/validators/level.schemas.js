@@ -20,15 +20,17 @@ export const levelUpdateSchema = z
     yearlyPrice: z
       .number({ error: 'Le prix sur 1 an doit être un nombre' })
       .positive('Le prix sur 1 an doit être strictement supérieur à 0'),
-    // Liste des points forts : au plus 8 lignes de 120 caractères.
+    // Points forts affichés sur la landing : de 1 à 8 lignes de 3 à 80 caractères.
+    // Mêmes règles que le formulaire Angular (FEATURE_RULES côté front).
     features: z
       .array(
         z.string({ error: 'Chaque point fort doit être un texte' })
           .trim()
-          .min(1, 'Un point fort ne peut pas être vide')
-          .max(120, 'Un point fort ne doit pas dépasser 120 caractères'),
+          .min(3, 'Un point fort doit contenir au moins 3 caractères')
+          .max(80, 'Un point fort ne doit pas dépasser 80 caractères'),
         { error: 'Les points forts doivent être une liste de textes' },
       )
+      .min(1, 'Ajoutez au moins un point fort')
       .max(8, 'Pas plus de 8 points forts'),
   })
   .partial()
