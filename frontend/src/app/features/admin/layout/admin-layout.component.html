@@ -28,6 +28,14 @@
             <path [attr.d]="link.icon" />
           </svg>
           {{ link.label }}
+          @if (link.badge && requestCounts.newCount() > 0) {
+            <span
+              class="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 font-mono text-caption font-semibold text-text-on-accent"
+              [attr.aria-label]="requestCounts.newCount() + ' nouvelles demandes'"
+            >
+              {{ requestCounts.newCount() }}
+            </span>
+          }
         </a>
       }
       <a
