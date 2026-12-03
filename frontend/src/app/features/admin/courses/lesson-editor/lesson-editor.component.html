@@ -1,0 +1,203 @@
+<section class="rounded-md border border-border-subtle bg-surface p-8 mobile:p-card-m" aria-labelledby="lesson-editor-title">
+  <!-- En-tête : fil d'Ariane, titre, aperçu -->
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      @if (breadcrumb) {
+        <p class="eyebrow truncate">{{ breadcrumb }}</p>
+      }
+      <h2 id="lesson-editor-title" class="mt-3 font-display text-title-lg mobile:text-title-lg-m">{{ lesson.title }}</h2>
+    </div>
+    <button
+      type="button"
+      class="btn-secondary h-btn-sm px-4"
+      [disabled]="(!lesson.hasVideo && !lesson.hasPdf) || previewLoading()"
+      [title]="lesson.hasVideo || lesson.hasPdf ? 'Voir la leçon comme un apprenant' : 'Aucun fichier à prévisualiser'"
+      (click)="openPreview()"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      {{ previewLoading() ? 'Chargement…' : 'Aperçu' }}
+    </button>
+  </div>
+
+  <!-- Aperçu (vidéo et/ou PDF) -->
+  @if (preview(); as media) {
+    <div class="mt-6 rounded-lg border border-border-strong bg-bg-sunken p-4">
+      <div class="mb-3 flex items-center justify-between">
+        <p class="eyebrow">Aperçu apprenant</p>
+        <button type="button" class="text-body-sm text-text-muted hover:text-text" (click)="preview.set(null)">Fermer l'aperçu</button>
+      </div>
+      @if (media.videoUrl) {
+        <!-- Le jeton dans l'URL remplace l'en-tête Authorization ; le serveur répond 206 aux requêtes Range. -->
+        <video class="aspect-video w-full rounded-md bg-bg" [src]="media.videoUrl" controls preload="metadata">
+          Votre navigateur ne lit pas les vidéos MP4.
+        </video>
+      }
+      @if (media.pdfUrl) {
+        <a class="btn-secondary mt-3 h-btn-sm px-4" [href]="media.pdfUrl" target="_blank" rel="noopener">Ouvrir le support PDF</a>
+      }
+      <p class="mt-3 text-caption text-text-muted">Lien valable {{ media.expiresIn / 60 }} minutes.</p>
+    </div>
+  }
+
+  <div class="my-6 border-t border-border-subtle"></div>
+
+  <!-- Avertissement « sans vidéo » -->
+  @if (!lesson.hasVideo) {
+    <div class="mb-6 flex gap-3 rounded-md border border-warning-border bg-warning-bg p-5" role="status">
+      <svg class="mt-0.5 shrink-0 text-warning" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 3 2 20h20L12 3ZM12 10v4M12 17h.01" />
+      </svg>
+      <div>
+        <p class="text-body font-bold">Ajoutez une vidéo à cette leçon.</p>
+        <p class="mt-1 text-body text-text-muted">Sans vidéo, les apprenants ne voient que le résumé et le support PDF éventuel.</p>
+      </div>
+    </div>
+  }
+
+  <!-- Formulaire : titre, durée, résumé -->
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="grid grid-cols-[minmax(0,1fr)_160px] gap-5 mobile:grid-cols-1">
+      <div>
+        <label for="lesson-title" class="form-label">Titre de la leçon</label>
+        <input id="lesson-title" class="form-input" formControlName="title" maxlength="150" />
+        @if (showError('title')) {
+          <p class="form-error">{{ serverError('title') ?? 'Le titre est obligatoire.' }}</p>
+        }
+      </div>
+      <div>
+        <label for="lesson-duration" class="form-label">Durée</label>
+        <input id="lesson-duration" class="form-input font-mono" formControlName="duration" placeholder="mm:ss" inputmode="numeric" />
+        @if (showError('duration')) {
+          <p class="form-error">{{ serverError('duration') ?? durationErrorMessage }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="mt-5">
+      <label for="lesson-description" class="form-label">
+        Résumé <span class="text-caption font-normal text-text-muted">— affiché sous la vidéo</span>
+      </label>
+      <textarea
+        id="lesson-description"
+        class="form-input h-auto min-h-[120px] resize-y py-3"
+        formControlName="description"
+        maxlength="5000"
+        rows="4"
+      ></textarea>
+      @if (showError('description')) {
+        <p class="form-error">{{ serverError('description') ?? '5000 caractères au maximum.' }}</p>
+      }
+    </div>
+
+    <!-- Vidéo -->
+    <div class="mt-8">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-body font-bold">Vidéo de la leçon</h3>
+        <p class="text-caption text-text-muted">{{ limits.video.label }} · {{ limits.video.maxSizeMb }} Mo max</p>
+      </div>
+
+      @if (upload()?.kind === 'video') {
+        <ng-container *ngTemplateOutlet="uploading" />
+      } @else if (lesson.hasVideo) {
+        <div class="flex flex-wrap items-center gap-3 rounded-md border border-border-subtle p-4">
+          <span class="rounded-xs border border-border-strong px-2 py-1 font-mono text-caption">MP4</span>
+          <span class="min-w-0 flex-1 truncate text-body">{{ fileName(lesson.videoPath) }}</span>
+          <span class="font-mono text-caption text-text-muted">{{ lesson.durationSeconds | duration: 'clock' }}</span>
+          <app-file-upload variant="button" title="Remplacer" accept="video/mp4" [disabled]="!!upload()" (fileSelected)="startUpload('video', $event)" />
+          <button type="button" class="flex h-touch w-touch items-center justify-center text-text-muted hover:text-error" aria-label="Retirer la vidéo" title="Retirer" (click)="pendingRemove.set('video')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      } @else {
+        <app-file-upload
+          accept="video/mp4"
+          title="Glissez la vidéo ici ou cliquez pour l'importer"
+          hint="Le fichier est envoyé dès qu'il est choisi."
+          [disabled]="!!upload()"
+          (fileSelected)="startUpload('video', $event)"
+        />
+      }
+    </div>
+
+    <!-- Support PDF (un seul par leçon côté API) -->
+    <div class="mt-8">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h3 class="text-body font-bold">Support PDF</h3>
+        @if (upload()?.kind !== 'pdf') {
+          <app-file-upload
+            variant="button"
+            [title]="lesson.hasPdf ? 'Remplacer le PDF' : 'Ajouter un PDF'"
+            accept="application/pdf"
+            [disabled]="!!upload()"
+            (fileSelected)="startUpload('pdf', $event)"
+          />
+        }
+      </div>
+      @if (upload()?.kind === 'pdf') {
+        <ng-container *ngTemplateOutlet="uploading" />
+      } @else if (lesson.hasPdf) {
+        <div class="flex items-center gap-3 rounded-md border border-border-subtle p-4">
+          <span class="rounded-xs border border-border-strong px-2 py-1 font-mono text-caption">PDF</span>
+          <span class="min-w-0 flex-1 truncate text-body">{{ fileName(lesson.pdfPath) }}</span>
+          <button type="button" class="flex h-touch w-touch items-center justify-center text-text-muted hover:text-error" aria-label="Retirer le support PDF" title="Retirer" (click)="pendingRemove.set('pdf')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      } @else {
+        <p class="text-body-sm text-text-muted">Aucun support. {{ limits.pdf.label }} · {{ limits.pdf.maxSizeMb }} Mo max.</p>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p class="form-error mt-6" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <!-- Pied : dernier enregistrement, supprimer, enregistrer -->
+    <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-6">
+      <p class="mr-auto text-body-sm text-text-muted" aria-live="polite">
+        @if (lastSaved(); as saved) {
+          Dernier enregistrement : aujourd'hui à {{ saved | date: "HH 'h' mm" }}
+        } @else if (form.dirty) {
+          Modifications non enregistrées
+        }
+      </p>
+      <button type="button" class="btn-danger" (click)="deleteRequested.emit(lesson)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+        Supprimer
+      </button>
+      <button type="submit" class="btn-primary" [disabled]="form.invalid || saving()">
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Bloc « import en cours », réutilisé pour la vidéo et le PDF -->
+<ng-template #uploading>
+  @if (upload(); as current) {
+    <div class="rounded-md border border-border-strong p-4" aria-live="polite">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <p class="min-w-0 truncate text-body-sm">Import de « {{ current.fileName }} »…</p>
+        <button type="button" class="text-body-sm text-text-muted hover:text-text" (click)="cancelUpload()">Annuler</button>
+      </div>
+      <app-progress-bar [value]="current.percent" [showValue]="true" [label]="'Import de ' + current.fileName" />
+      @if (current.percent === 100) {
+        <p class="mt-2 text-caption text-text-muted">Vérification du fichier par le serveur…</p>
+      }
+    </div>
+  }
+</ng-template>
+
+<app-confirm-dialog
+  [open]="pendingRemove() !== null"
+  [title]="pendingRemove() === 'video' ? 'Retirer la vidéo ?' : 'Retirer le support PDF ?'"
+  message="Le fichier sera supprimé du serveur. Vous pourrez en importer un autre ensuite."
+  confirmLabel="Retirer"
+  [danger]="true"
+  [busy]="removing()"
+  (confirmed)="confirmRemove()"
+  (cancelled)="pendingRemove.set(null)"
+/>

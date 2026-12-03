@@ -1,9 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, filter, map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Lesson, MediaToken } from '../models';
+import { Lesson, MediaKind, MediaToken, UploadEvent } from '../models';
+
+/** Limites d'import du serveur (backend/src/middlewares/upload.js), rappelées dans l'interface. */
+export const MEDIA_LIMITS: Record<MediaKind, { label: string; mimeType: string; maxSizeMb: number }> = {
+  video: { label: 'MP4', mimeType: 'video/mp4', maxSizeMb: 500 },
+  pdf: { label: 'PDF', mimeType: 'application/pdf', maxSizeMb: 20 },
+};
 
 /**
  * Médias des leçons.
@@ -21,29 +27,44 @@ export class MediaService {
     return this.http.get<MediaToken>(`${this.api}/lessons/${lessonId}/media-token`);
   }
 
-  /** POST /lessons/:id/video (ADMIN) — 500 Mo maximum. */
-  uploadVideo(lessonId: string, file: File): Observable<Lesson> {
-    return this.http.post<Lesson>(`${this.api}/lessons/${lessonId}/video`, this.toFormData('video', file));
+  /**
+   * POST /lessons/:id/video (500 Mo max) ou /lessons/:id/pdf (20 Mo max) — ADMIN, avec progression.
+   * reportProgress + observe: 'events' : HttpClient émet TOUS les événements de la requête
+   * (envoi en cours, réponse…) au lieu de la seule réponse finale. On ne garde que :
+   * - UploadProgress → { type: 'progress', percent } ;
+   * - Response       → { type: 'done', lesson }.
+   * Se désabonner (unsubscribe) annule l'envoi en cours.
+   */
+  upload(lessonId: string, kind: MediaKind, file: File): Observable<UploadEvent> {
+    return this.http
+      .post<Lesson>(`${this.api}/lessons/${lessonId}/${kind}`, this.toFormData(kind, file), {
+        reportProgress: true,
+        observe: 'events',
+      })
+      .pipe(
+        map((event: HttpEvent<Lesson>): UploadEvent | null => {
+          if (event.type === HttpEventType.UploadProgress) {
+            // total peut être inconnu : on utilise alors la taille du fichier.
+            const total = event.total ?? file.size;
+            return { type: 'progress', percent: total ? Math.round((100 * event.loaded) / total) : 0 };
+          }
+          if (event.type === HttpEventType.Response && event.body) {
+            return { type: 'done', lesson: event.body };
+          }
+          return null; // autres événements (Sent, ResponseHeader…) : ignorés
+        }),
+        filter((event): event is UploadEvent => event !== null),
+      );
   }
 
-  /** POST /lessons/:id/pdf (ADMIN) — 20 Mo maximum. */
-  uploadPdf(lessonId: string, file: File): Observable<Lesson> {
-    return this.http.post<Lesson>(`${this.api}/lessons/${lessonId}/pdf`, this.toFormData('pdf', file));
-  }
-
-  /** DELETE /lessons/:id/video (ADMIN) → leçon mise à jour. */
-  deleteVideo(lessonId: string): Observable<Lesson> {
-    return this.http.delete<Lesson>(`${this.api}/lessons/${lessonId}/video`);
-  }
-
-  /** DELETE /lessons/:id/pdf (ADMIN) → leçon mise à jour. */
-  deletePdf(lessonId: string): Observable<Lesson> {
-    return this.http.delete<Lesson>(`${this.api}/lessons/${lessonId}/pdf`);
+  /** DELETE /lessons/:id/video ou /lessons/:id/pdf (ADMIN) → leçon mise à jour. */
+  remove(lessonId: string, kind: MediaKind): Observable<Lesson> {
+    return this.http.delete<Lesson>(`${this.api}/lessons/${lessonId}/${kind}`);
   }
 
   // Le navigateur ajoute lui-même l'en-tête Content-Type multipart avec sa « boundary » :
   // il ne faut surtout pas le fixer à la main.
-  private toFormData(field: 'video' | 'pdf', file: File): FormData {
+  private toFormData(field: MediaKind, file: File): FormData {
     const formData = new FormData();
     formData.append(field, file);
     return formData;
