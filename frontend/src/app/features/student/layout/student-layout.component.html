@@ -57,15 +57,18 @@
 
     <!-- Apprenant connecté (nom + niveau) et déconnexion, en bas de la barre -->
     @if (authStore.user(); as user) {
-      <div class="mt-auto flex items-center gap-3 border-t border-border-subtle px-2 pt-5 mobile:mt-4 mobile:pt-4">
-        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-strong bg-avatar font-mono text-caption text-text-muted" aria-hidden="true">
+      <!-- Largeur utile du texte ≈ 120 px (barre de 256 px − avatar − bouton) : nom tronqué avec infobulle,
+           niveau en libellé court « N2 · Intermédiaire » (le libellé complet est lu par les lecteurs d'écran). -->
+      <div class="mt-auto flex items-center gap-2 border-t border-border-subtle px-1 pt-5 mobile:mt-4 mobile:pt-4">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-avatar font-mono text-caption text-text-muted" aria-hidden="true">
           {{ initials() }}
         </span>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-body-sm font-semibold">{{ user.firstName }} {{ user.lastName }}</p>
-          <p class="text-caption text-text-muted">
+          <p class="truncate text-body-sm font-semibold" [title]="user.firstName + ' ' + user.lastName">{{ user.firstName }} {{ user.lastName }}</p>
+          <p class="break-words text-caption text-text-muted">
             @if (authStore.enrollment(); as enrollment) {
-              Niveau {{ enrollment.level | levelLabel }}
+              <span aria-hidden="true">N{{ enrollment.level.number }} · {{ enrollment.level | levelLabel }}</span>
+              <span class="sr-only">{{ enrollment.level | levelLabel: 'full' }}</span>
             } @else {
               {{ authStore.isAdmin() ? 'Administrateur' : 'Aucune inscription' }}
             }
