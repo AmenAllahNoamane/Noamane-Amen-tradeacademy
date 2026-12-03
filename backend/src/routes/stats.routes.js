@@ -22,6 +22,9 @@ const router = Router();
  *       `videos` = nombre de leçons ayant une vidéo (une vidéo au plus par leçon). `expiringSoon` : apprenants
  *       au statut `active` dont l'inscription la plus récente se termine dans les 30 jours. `latestEnrollments` :
  *       les 5 inscriptions créées le plus récemment ; `latestContactRequests` : les 5 dernières demandes reçues.
+ *       Données des graphiques : `enrollmentsByWeek` (12 semaines, semaines vides à 0), `courseProgress`
+ *       (progression moyenne des apprenants ayant accès à chaque formation publiée) et `expiringAccesses`
+ *       (accès actifs qui se terminent dans les 60 jours). Toutes les requêtes sont lancées en parallèle.
  *     security: [{ bearerAuth: [] }]
  *     responses:
  *       200:
