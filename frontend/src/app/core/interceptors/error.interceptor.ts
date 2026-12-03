@@ -45,6 +45,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           break;
 
         case 403:
+          // Compte désactivé à la connexion : la page de connexion affiche elle-même le message.
+          if (req.url.endsWith('/auth/login')) break;
           if (apiError?.code === 'MUST_CHANGE_PASSWORD') {
             router.navigate(['/changer-mot-de-passe']);
           } else if (apiError?.code === 'LEVEL_LOCKED') {

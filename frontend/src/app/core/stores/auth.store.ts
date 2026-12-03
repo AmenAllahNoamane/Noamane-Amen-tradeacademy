@@ -13,15 +13,18 @@ const TOKEN_KEY = 'tradeacademy.token';
 const MAX_LEVEL = 3;
 
 /**
- * Choix du stockage : localStorage.
- * - Le jeton survit à un rechargement de page et est partagé entre onglets (ouvrir une leçon
- *   dans un nouvel onglet ne déconnecte pas l'apprenant), ce que sessionStorage ne permet pas.
- * - Le risque est limité : le jeton ne vit que 15 minutes, il est supprimé dès qu'il est expiré
- *   (au démarrage et par un minuteur), et il ne contient aucune donnée sensible (id + rôle).
- * - Face à une faille XSS, sessionStorage ne protégerait pas mieux : les deux sont lisibles en JS.
- *   La vraie protection reste le backend, qui vérifie le jeton et les droits à CHAQUE requête.
+ * Choix du stockage, selon la case « Rester connecté » de la page de connexion :
+ * - cochée → localStorage : le jeton survit à la fermeture du navigateur et est partagé entre
+ *   onglets (ouvrir une leçon dans un nouvel onglet ne déconnecte pas l'apprenant) ;
+ * - décochée → sessionStorage : le jeton est effacé à la fermeture de l'onglet.
+ * Le risque reste limité : le jeton ne vit que 15 minutes, il est supprimé dès qu'il est expiré
+ * (au démarrage et par un minuteur), et il ne contient aucune donnée sensible (id + rôle).
+ * Face à une faille XSS, aucun des deux ne protège mieux : les deux sont lisibles en JS.
+ * La vraie protection reste le backend, qui vérifie le jeton et les droits à CHAQUE requête.
  */
-const storage = localStorage;
+function storageFor(remember: boolean): Storage {
+  return remember ? localStorage : sessionStorage;
+}
 
 /**
  * Décode la partie « payload » d'un JWT (header.payload.signature), SANS vérifier la signature
@@ -95,12 +98,14 @@ export class AuthStore {
    * Ne lève jamais d'erreur : en cas d'échec l'application démarre simplement déconnectée.
    */
   restoreSession(): Observable<void> {
-    const token = storage.getItem(TOKEN_KEY);
+    // On regarde d'abord le stockage durable, puis celui de l'onglet.
+    const remember = localStorage.getItem(TOKEN_KEY) !== null;
+    const token = storageFor(remember).getItem(TOKEN_KEY);
     if (!token || isTokenExpired(token)) {
       this.clearSession();
       return of(undefined);
     }
-    this.setToken(token);
+    this.setToken(token, remember);
     return this.loadMe().pipe(
       map(() => undefined),
       catchError(() => {
@@ -110,11 +115,14 @@ export class AuthStore {
     );
   }
 
-  /** Connexion : POST /auth/login, mémorise le jeton, puis charge le profil complet (inscription). */
-  login(credentials: LoginRequest): Observable<Me> {
+  /**
+   * Connexion : POST /auth/login, mémorise le jeton, puis charge le profil complet (inscription).
+   * @param remember « Rester connecté » : true → localStorage, false → sessionStorage.
+   */
+  login(credentials: LoginRequest, remember = true): Observable<Me> {
     return this.authService.login(credentials).pipe(
       tap((response) => {
-        this.setToken(response.token);
+        this.setToken(response.token, remember);
         this._user.set(response.user);
       }),
       // GET /auth/me fournit l'inscription (nécessaire pour accessibleLevel).
@@ -147,10 +155,12 @@ export class AuthStore {
     }
   }
 
-  /** Enregistre le jeton (signal + stockage) et programme la déconnexion à son expiration. */
-  private setToken(token: string): void {
+  /** Enregistre le jeton (signal + stockage choisi) et programme la déconnexion à son expiration. */
+  private setToken(token: string, remember: boolean): void {
     this._token.set(token);
-    storage.setItem(TOKEN_KEY, token);
+    // Un seul stockage à la fois : on efface l'autre pour ne pas garder un ancien jeton.
+    storageFor(!remember).removeItem(TOKEN_KEY);
+    storageFor(remember).setItem(TOKEN_KEY, token);
 
     this.clearExpiryTimer();
     const payload = decodeToken(token);
@@ -168,7 +178,8 @@ export class AuthStore {
     this._token.set(null);
     this._user.set(null);
     this._enrollment.set(null);
-    storage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
   }
 
   private clearExpiryTimer(): void {
