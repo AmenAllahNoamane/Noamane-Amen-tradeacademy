@@ -278,6 +278,22 @@ const definition = {
           isActive: { type: 'boolean', description: 'false = compte désactivé (connexion refusée)', example: false },
         },
       },
+      UpdateMeInput: {
+        type: 'object',
+        description:
+          "Modification de son propre profil : au moins un champ. Aucun autre champ n'est accepté (email, role, level, isActive, password → 400).",
+        minProperties: 1,
+        additionalProperties: false,
+        properties: {
+          firstName: { type: 'string', minLength: 1, maxLength: 50, example: 'Sara' },
+          lastName: { type: 'string', minLength: 1, maxLength: 50, example: 'Benali' },
+          phone: {
+            type: 'string',
+            description: '+216 suivi de 8 chiffres ou +33 suivi de 9 chiffres ; espaces tolérés',
+            example: '+216 20 123 456',
+          },
+        },
+      },
       EnrollmentInput: {
         type: 'object',
         description: "Correction de l'inscription actuelle : au moins un champ. endDate est toujours recalculée.",

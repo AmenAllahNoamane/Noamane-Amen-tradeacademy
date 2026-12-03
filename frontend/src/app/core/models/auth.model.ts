@@ -31,6 +31,12 @@ export interface Me {
   enrollment: MeEnrollment | null;
 }
 
+/**
+ * PATCH /auth/me — l'utilisateur modifie SON profil. L'e-mail, le rôle et le niveau ne sont pas
+ * modifiables ici (l'API refuse tout autre champ avec un 400). Réponse : même forme que GET /auth/me.
+ */
+export type UpdateMeRequest = Partial<Pick<User, 'firstName' | 'lastName' | 'phone'>>;
+
 /** POST /auth/change-password */
 export interface ChangePasswordRequest {
   currentPassword: string;

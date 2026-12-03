@@ -15,6 +15,12 @@ export const me = asyncHandler(async (req, res) => {
   res.json(result);
 });
 
+// PATCH /api/auth/me
+export const updateMe = asyncHandler(async (req, res) => {
+  const result = await authService.updateMe(req.user, req.body); // corps nettoyé par validate(updateMeSchema)
+  res.json(result);
+});
+
 // POST /api/auth/change-password
 export const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;

@@ -6,16 +6,10 @@ import { UserListItem } from '../../../../core/models';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
 import { LevelLabelPipe } from '../../../../shared/pipes/level-label.pipe';
 import { UserDisplayStatus } from '../../../../shared/pipes/status-label.pipe';
+import { daysUntil } from '../../../../shared/utils/date.util';
 
 /** En dessous de ce nombre de jours restants, un accès actif est affiché « Expire bientôt ». */
 export const EXPIRING_SOON_DAYS = 30;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Nombre de jours entre maintenant et une date (négatif si la date est passée). */
-export function daysUntil(isoDate: string, now = Date.now()): number {
-  return Math.ceil((new Date(isoDate).getTime() - now) / DAY_MS);
-}
 
 /** Statut affiché : celui de l'API, sauf « active » qui devient « expiring » à moins de 30 jours de la fin. */
 export function displayStatus(user: UserListItem, now = Date.now()): UserDisplayStatus {

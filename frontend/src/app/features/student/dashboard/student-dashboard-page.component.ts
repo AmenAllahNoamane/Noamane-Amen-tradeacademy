@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { CourseStore } from '../../../core/stores/course.store';
 import { ProgressBarComponent } from '../../../shared/components/progress-bar/progress-bar.component';
+import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { LEVEL_LABELS, LevelLabelPipe } from '../../../shared/pipes/level-label.pipe';
 import { CourseCatalogComponent } from '../course-catalog/course-catalog.component';
 
@@ -21,7 +22,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * 34;
  */
 @Component({
   selector: 'app-student-dashboard-page',
-  imports: [DatePipe, RouterLink, LevelLabelPipe, ProgressBarComponent, CourseCatalogComponent],
+  imports: [DatePipe, RouterLink, LevelLabelPipe, ProgressBarComponent, StatCardComponent, CourseCatalogComponent],
   templateUrl: './student-dashboard-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
