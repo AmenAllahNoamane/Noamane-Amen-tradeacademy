@@ -50,6 +50,15 @@ export async function getMe(user) {
   };
 }
 
+// Modification de son propre profil (prénom, nom, téléphone).
+// data a déjà été validé par updateMeSchema : il ne peut contenir AUCUN autre champ
+// (ni email, ni role, ni isActive...). Renvoie la même forme que GET /auth/me.
+export async function updateMe(user, data) {
+  Object.assign(user, data);
+  await user.save(); // relance les validateurs Mongoose
+  return getMe(user);
+}
+
 // Changement de mot de passe par l'utilisateur lui-même.
 export async function changePassword(user, currentPassword, newPassword) {
   // req.user a été chargé sans le hash : on le recharge avec.
