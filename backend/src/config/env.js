@@ -30,7 +30,7 @@ export const env = {
   mongoUri: process.env.MONGO_URI,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:4200',
   jwtSecret: process.env.JWT_SECRET,
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '15m',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '24h',
   // Dossier PRIVÉ des vidéos et PDF (jamais servi en statique), converti en chemin absolu.
   // Un chemin relatif part du dossier backend/ ; par défaut backend/media.
   // En Docker : /app/media (volume media_data).
