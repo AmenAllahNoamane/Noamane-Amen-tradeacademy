@@ -843,6 +843,12 @@ const definition = {
             },
           },
           videos: { type: 'integer', description: 'Nombre de vidéos (= leçons ayant une vidéo)', example: 20 },
+          expiringSoon: {
+            type: 'integer',
+            description:
+              "Apprenants au statut « active » dont l'inscription la plus récente se termine dans les 30 prochains jours",
+            example: 2,
+          },
           contactRequests: {
             type: 'object',
             properties: {
@@ -882,6 +888,7 @@ const definition = {
                   },
                 },
                 startDate: { type: 'string', format: 'date-time', example: '2026-12-02T00:00:00.000Z' },
+                durationMonths: { type: 'integer', enum: [6, 12], example: 6 },
                 endDate: { type: 'string', format: 'date-time', example: '2027-06-02T00:00:00.000Z' },
                 isExpired: { type: 'boolean', example: false },
                 createdAt: { type: 'string', format: 'date-time' },

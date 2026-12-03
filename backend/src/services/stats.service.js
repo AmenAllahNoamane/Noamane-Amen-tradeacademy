@@ -10,6 +10,9 @@ import { getLatestEnrollments } from './enrollment.service.js';
 
 // Nombre d'éléments dans les listes « dernières inscriptions » et « dernières demandes ».
 const LATEST_LIMIT = 5;
+// Fenêtre « accès qui expirent bientôt » (F09) : 30 jours.
+const EXPIRING_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function getDashboardStats() {
   // 1. Requêtes indépendantes lancées EN PARALLÈLE : Promise.all attend qu'elles soient toutes finies.
@@ -58,10 +61,19 @@ export async function getDashboardStats() {
   // Apprenants par niveau : niveau de l'inscription la plus récente, quel que soit le statut
   // (même règle que le filtre ?level= de GET /users). Les 3 niveaux sont présents, même à 0.
   const countByLevel = new Map(levels.map((level) => [level.number, 0]));
+  // Accès qui expirent bientôt : apprenant au statut « active » dont l'inscription la plus récente
+  // se termine dans les 30 prochains jours (même règle que le badge « Expire bientôt » de la liste).
+  const now = new Date();
+  const expiringLimit = new Date(now.getTime() + EXPIRING_DAYS * DAY_MS);
+  let expiringSoon = 0;
 
   for (const student of students) {
     const enrollment = latestByUser.get(student.id) ?? null;
-    studentCounts[computeStatus(student, enrollment)] += 1;
+    const status = computeStatus(student, enrollment);
+    studentCounts[status] += 1;
+    if (status === 'active' && enrollment && enrollment.endDate <= expiringLimit) {
+      expiringSoon += 1;
+    }
     if (enrollment && countByLevel.has(enrollment.level.number)) {
       countByLevel.set(enrollment.level.number, countByLevel.get(enrollment.level.number) + 1);
     }
@@ -73,7 +85,6 @@ export async function getDashboardStats() {
     byStatus[group._id] = group.count;
   }
 
-  const now = new Date();
   return {
     students: studentCounts,
     studentsByLevel: levels.map((level) => ({
@@ -83,6 +94,7 @@ export async function getDashboardStats() {
     courses: { total: courseTotal, published: coursePublished },
     lessons: { total: lessonTotal, withVideo: lessonsWithVideo, withPdf: lessonsWithPdf },
     videos: lessonsWithVideo, // « nombre de vidéos » du cahier des charges : une vidéo maximum par leçon
+    expiringSoon,
     contactRequests: { total: contactTotal, byStatus },
     latestEnrollments: recentEnrollments.map((enrollment) => ({
       _id: enrollment._id,
@@ -94,6 +106,7 @@ export async function getDashboardStats() {
       },
       level: { number: enrollment.level.number, title: enrollment.level.title },
       startDate: enrollment.startDate,
+      durationMonths: enrollment.durationMonths,
       endDate: enrollment.endDate,
       isExpired: enrollment.endDate < now,
       createdAt: enrollment.createdAt,

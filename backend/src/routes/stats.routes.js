@@ -19,7 +19,8 @@ const router = Router();
  *       `active` = sinon, y compris un apprenant sans inscription). `studentsByLevel` : nombre d'apprenants
  *       selon le niveau de leur inscription la plus récente (date de fin la plus lointaine), quel que soit
  *       leur statut — même règle que le filtre `level` de GET /users ; les 3 niveaux sont toujours présents.
- *       `videos` = nombre de leçons ayant une vidéo (une vidéo au plus par leçon). `latestEnrollments` :
+ *       `videos` = nombre de leçons ayant une vidéo (une vidéo au plus par leçon). `expiringSoon` : apprenants
+ *       au statut `active` dont l'inscription la plus récente se termine dans les 30 jours. `latestEnrollments` :
  *       les 5 inscriptions créées le plus récemment ; `latestContactRequests` : les 5 dernières demandes reçues.
  *     security: [{ bearerAuth: [] }]
  *     responses:

@@ -1,0 +1,118 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { Stats } from '../../../../core/models';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
+import { LevelLabelPipe } from '../../../../shared/pipes/level-label.pipe';
+import { UserDisplayStatus } from '../../../../shared/pipes/status-label.pipe';
+import { daysUntil } from '../../../../shared/utils/date.util';
+
+/** Une inscription telle que renvoyée par GET /stats (latestEnrollments). */
+export type RecentEnrollment = Stats['latestEnrollments'][number];
+
+/** Seuil du badge « Expire bientôt » (même règle que la liste des apprenants). */
+const EXPIRING_DAYS = 30;
+
+/**
+ * Statut affiché d'une inscription : expirée, expire dans les 30 jours, ou active.
+ * Fonction pure exportée pour être testée sans composant.
+ */
+export function enrollmentStatus(enrollment: Pick<RecentEnrollment, 'isExpired' | 'endDate'>, now = Date.now()): UserDisplayStatus {
+  if (enrollment.isExpired) return 'expired';
+  return daysUntil(enrollment.endDate, now) <= EXPIRING_DAYS ? 'expiring' : 'active';
+}
+
+/**
+ * Bloc « Dernières inscriptions » du tableau de bord admin.
+ * Composant PRÉSENTATIONNEL :
+ * - @Input enrollments : les 5 inscriptions créées le plus récemment ; loading / error : état du chargement ;
+ * - @Output retry : clic sur « Réessayer ».
+ * Chaque ligne mène à la fiche de l'apprenant (/admin/users/:id/edit, route avec paramètre).
+ */
+@Component({
+  selector: 'app-recent-enrollments',
+  imports: [RouterLink, DatePipe, StatusBadgeComponent, LevelLabelPipe],
+  template: `
+    <section class="flex h-full flex-col rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m" aria-labelledby="recent-enrollments-title" [attr.aria-busy]="loading">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="recent-enrollments-title" class="text-lead font-semibold mobile:text-lead-m">Dernières inscriptions</h2>
+          <p class="text-body-sm text-text-muted">Comptes créés ou accès attribués récemment</p>
+        </div>
+        <a routerLink="/admin/users" class="group inline-flex min-h-11 shrink-0 items-center gap-1 text-body-sm font-semibold text-text hover:text-accent-light">
+          Apprenants
+          <span class="transition-transform duration-fast ease-standard group-hover:translate-x-0.5" aria-hidden="true">›</span>
+        </a>
+      </div>
+
+      <div class="mt-4 flex-1">
+        @if (loading) {
+          @for (row of skeletonRows; track row) {
+            <div class="flex items-center gap-3 border-b border-border-subtle py-4 last:border-b-0">
+              <div class="h-11 w-11 shrink-0 animate-pulse rounded-full bg-surface-raised"></div>
+              <div class="flex-1 space-y-2">
+                <div class="h-3.5 w-1/2 animate-pulse rounded-sm bg-surface-raised"></div>
+                <div class="h-3 w-3/4 animate-pulse rounded-sm bg-surface-raised"></div>
+              </div>
+            </div>
+          }
+        } @else if (error) {
+          <div role="alert">
+            <p class="text-body font-semibold text-error">{{ error }}</p>
+            <button type="button" class="btn-secondary mt-4" (click)="retry.emit()">Réessayer</button>
+          </div>
+        } @else {
+          <ul>
+            @for (enrollment of enrollments; track enrollment._id) {
+              <li class="border-b border-border-subtle last:border-b-0">
+                <a
+                  [routerLink]="['/admin/users', enrollment.user._id, 'edit']"
+                  class="-mx-2 flex items-center gap-3 rounded-md px-2 py-4 transition-colors duration-instant hover:bg-surface-raised"
+                >
+                  <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-avatar text-caption font-semibold text-text-muted" aria-hidden="true">
+                    {{ enrollment.user.firstName.charAt(0) }}{{ enrollment.user.lastName.charAt(0) }}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-body-sm font-semibold">
+                      {{ enrollment.user.firstName }} {{ enrollment.user.lastName }}
+                    </span>
+                    <span class="block text-body-sm text-text-muted">
+                      {{ enrollment.level | levelLabel }} · {{ enrollment.durationMonths }} mois
+                    </span>
+                    <span class="block font-mono text-caption text-text-muted">
+                      {{ enrollment.startDate | date: 'dd/MM/yyyy' }} → {{ enrollment.endDate | date: 'dd/MM/yyyy' }}
+                    </span>
+                  </span>
+                  <app-status-badge [status]="status(enrollment)" />
+                </a>
+              </li>
+            } @empty {
+              <li class="py-8 text-center">
+                <p class="font-display text-title-md mobile:text-title-md-m">Aucune inscription</p>
+                <p class="mt-2 text-body-sm text-text-muted">Créez un compte apprenant pour attribuer un premier accès.</p>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RecentEnrollmentsComponent {
+  /** Les dernières inscriptions (la plus récente d'abord). */
+  @Input() enrollments: RecentEnrollment[] = [];
+  /** true pendant le chargement : squelettes. */
+  @Input() loading = false;
+  /** Message d'erreur (vide = pas d'erreur). */
+  @Input() error = '';
+  /** Clic sur « Réessayer ». */
+  @Output() readonly retry = new EventEmitter<void>();
+
+  protected readonly skeletonRows = [1, 2, 3, 4, 5];
+
+  protected status(enrollment: RecentEnrollment): UserDisplayStatus {
+    return enrollmentStatus(enrollment);
+  }
+}
