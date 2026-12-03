@@ -1,0 +1,291 @@
+<header>
+  <p class="eyebrow">Espace apprenant</p>
+  <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Mon profil</h1>
+  <p class="mt-2 text-body text-text-muted">Vos informations personnelles, votre accès, votre progression et la sécurité de votre compte.</p>
+</header>
+
+<!-- Ligne 1 : informations (2/3) + accès (1/3), comme la première ligne du tableau de bord -->
+<div class="mt-8 grid grid-cols-3 gap-4 tablet:grid-cols-1" [attr.aria-busy]="meLoading()">
+  <!-- ========== Bloc 1 : Mes informations ========== -->
+  <section class="col-span-2 rounded-md border border-border-subtle bg-surface p-card tablet:col-span-1 mobile:p-card-m" aria-labelledby="info-title">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="eyebrow">Compte</p>
+        <h2 id="info-title" class="mt-2 font-display text-title-md mobile:text-title-md-m">Mes informations</h2>
+      </div>
+      @if (!editing() && !meLoading() && !meError()) {
+        <button type="button" class="btn-secondary" (click)="startEdit()">Modifier</button>
+      }
+    </div>
+
+    @if (meLoading()) {
+      <div class="mt-6 grid grid-cols-2 gap-4 mobile:grid-cols-1">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="h-14 animate-pulse rounded-md bg-surface-raised"></div>
+        }
+      </div>
+    } @else if (meError()) {
+      <div class="mt-6 rounded-md border border-error-border bg-error-bg p-6" role="alert">
+        <p class="text-body font-semibold text-error">{{ meError() }}</p>
+        <button type="button" class="btn-secondary mt-4" (click)="loadMe()">Réessayer</button>
+      </div>
+    } @else if (editing()) {
+      <!-- Mode modification : formulaire réactif -->
+      <form class="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 mobile:grid-cols-1" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div>
+          <label for="firstName" class="form-label">Prénom</label>
+          <input
+            id="firstName"
+            class="form-input"
+            formControlName="firstName"
+            autocomplete="given-name"
+            [attr.aria-invalid]="showError('firstName')"
+            aria-describedby="firstName-error"
+          />
+          @if (showError('firstName')) {
+            <p id="firstName-error" class="form-error">
+              @if (form.controls.firstName.hasError('required')) {
+                Le prénom est obligatoire.
+              } @else if (form.controls.firstName.hasError('maxlength')) {
+                Le prénom ne doit pas dépasser 50 caractères.
+              } @else {
+                {{ form.controls.firstName.getError('server') }}
+              }
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="lastName" class="form-label">Nom</label>
+          <input
+            id="lastName"
+            class="form-input"
+            formControlName="lastName"
+            autocomplete="family-name"
+            [attr.aria-invalid]="showError('lastName')"
+            aria-describedby="lastName-error"
+          />
+          @if (showError('lastName')) {
+            <p id="lastName-error" class="form-error">
+              @if (form.controls.lastName.hasError('required')) {
+                Le nom est obligatoire.
+              } @else if (form.controls.lastName.hasError('maxlength')) {
+                Le nom ne doit pas dépasser 50 caractères.
+              } @else {
+                {{ form.controls.lastName.getError('server') }}
+              }
+            </p>
+          }
+        </div>
+
+        <!-- L'e-mail sert d'identifiant de connexion : seul l'administrateur peut le changer. -->
+        <div>
+          <label for="email" class="form-label">E-mail</label>
+          <input id="email" class="form-input cursor-not-allowed opacity-60" [value]="authStore.user()?.email" readonly aria-describedby="email-help" />
+          <p id="email-help" class="mt-2 text-caption text-text-muted">Pour changer d'e-mail, contactez l'administrateur.</p>
+        </div>
+
+        <div>
+          <label for="phone" class="form-label">Téléphone</label>
+          <input
+            id="phone"
+            type="tel"
+            class="form-input"
+            formControlName="phone"
+            autocomplete="tel"
+            placeholder="+216 20 123 456"
+            [attr.aria-invalid]="showError('phone')"
+            aria-describedby="phone-error"
+          />
+          @if (showError('phone')) {
+            <p id="phone-error" class="form-error">
+              @if (form.controls.phone.hasError('required')) {
+                Le téléphone est obligatoire.
+              } @else if (form.controls.phone.hasError('phone')) {
+                {{ phoneErrorMessage }}
+              } @else {
+                {{ form.controls.phone.getError('server') }}
+              }
+            </p>
+          }
+        </div>
+
+        @if (saveError(); as message) {
+          <p class="col-span-2 rounded-md border border-error-border bg-error-bg px-4 py-3 text-label font-semibold text-error mobile:col-span-1" role="alert">
+            {{ message }}
+          </p>
+        }
+
+        <div class="col-span-2 flex flex-wrap gap-3 mobile:col-span-1">
+          <button type="submit" class="btn-primary" [disabled]="form.invalid || saving()">
+            @if (saving()) {
+              <span class="h-4 w-4 animate-spinner rounded-full border-2 border-text-on-accent border-t-transparent" aria-hidden="true"></span>
+              Enregistrement…
+            } @else {
+              Enregistrer
+            }
+          </button>
+          <button type="button" class="btn-secondary" [disabled]="saving()" (click)="cancelEdit()">Annuler</button>
+        </div>
+      </form>
+    } @else {
+      <!-- Mode lecture (« as » n'est pas permis sur @else if en Angular 19 : @if imbriqué) -->
+      @if (authStore.user(); as user) {
+        <dl class="mt-6 grid grid-cols-2 gap-x-6 text-body-sm mobile:grid-cols-1">
+          <div class="border-b border-border-subtle py-3">
+            <dt class="text-text-muted">Prénom</dt>
+            <dd class="mt-1 break-words font-semibold">{{ user.firstName }}</dd>
+          </div>
+          <div class="border-b border-border-subtle py-3">
+            <dt class="text-text-muted">Nom</dt>
+            <dd class="mt-1 break-words font-semibold">{{ user.lastName }}</dd>
+          </div>
+          <div class="border-b border-border-subtle py-3">
+            <dt class="text-text-muted">E-mail</dt>
+            <dd class="mt-1 break-all font-mono">{{ user.email }}</dd>
+          </div>
+          <div class="border-b border-border-subtle py-3">
+            <dt class="text-text-muted">Téléphone</dt>
+            <dd class="mt-1 font-mono">{{ user.phone }}</dd>
+          </div>
+        </dl>
+      }
+    }
+  </section>
+
+  <!-- ========== Bloc 2 : Mon accès ========== -->
+  <section class="flex flex-col rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m" aria-labelledby="access-title">
+    <p class="eyebrow">Mon accès</p>
+
+    @if (meLoading()) {
+      <div class="mt-3 h-10 w-2/3 animate-pulse rounded-sm bg-surface-raised"></div>
+      <div class="mt-6 h-32 animate-pulse rounded-md bg-surface-raised"></div>
+    } @else if (meError()) {
+      <h2 id="access-title" class="sr-only">Mon accès</h2>
+      <div class="mt-4 rounded-md border border-error-border bg-error-bg p-6" role="alert">
+        <p class="text-body font-semibold text-error">{{ meError() }}</p>
+        <button type="button" class="btn-secondary mt-4" (click)="loadMe()">Réessayer</button>
+      </div>
+    } @else {
+      @if (access(); as info) {
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="access-title" class="font-display text-title-lg mobile:text-title-lg-m">{{ info.level | levelLabel }}</h2>
+          <app-status-badge [status]="info.status" />
+        </div>
+        <p class="mt-1 font-mono text-caption text-text-muted">{{ info.level | levelLabel: 'full' }}</p>
+
+        <dl class="mt-5 border-t border-border-subtle text-body-sm">
+          <div class="flex justify-between gap-4 border-b border-border-subtle py-3">
+            <dt class="text-text-muted">Début</dt>
+            <dd class="font-mono">{{ info.startDate | date: 'dd/MM/yyyy' }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 border-b border-border-subtle py-3">
+            <dt class="text-text-muted">{{ info.expired ? 'Expiré le' : 'Expire le' }}</dt>
+            <dd class="font-mono" [class.text-error]="info.expired">{{ info.endDate | date: 'dd/MM/yyyy' }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 py-3">
+            <dt class="text-text-muted">Durée d'accès</dt>
+            <dd class="font-semibold">{{ info.durationLabel }}</dd>
+          </div>
+        </dl>
+
+        <p class="mt-auto pt-4 text-body-sm font-semibold" [class.text-error]="info.expired">
+          @if (!info.expired) {
+            Encore {{ info.daysLeft }} {{ info.daysLeft > 1 ? 'jours' : 'jour' }} d'accès
+          } @else if (info.daysSinceExpiry > 0) {
+            Expiré depuis {{ info.daysSinceExpiry }} j
+          } @else {
+            Expiré aujourd'hui
+          }
+        </p>
+        @if (info.expired) {
+          <p class="mt-2 text-caption text-text-muted">
+            Votre progression est conservée.
+            <a routerLink="/" fragment="inscription" class="font-semibold text-text underline underline-offset-4 hover:text-accent-light">Contactez-nous</a>
+            pour renouveler votre accès.
+          </p>
+        }
+      } @else {
+        <h2 id="access-title" class="mt-3 font-display text-title-lg mobile:text-title-lg-m">
+          {{ authStore.isAdmin() ? 'Accès complet' : 'Aucune inscription' }}
+        </h2>
+        <p class="mt-2 text-body-sm text-text-muted">
+          {{ authStore.isAdmin() ? 'Compte administrateur : tous les niveaux sont visibles.' : 'Contactez-nous pour activer votre accès.' }}
+        </p>
+      }
+    }
+  </section>
+</div>
+
+<!-- ========== Bloc 3 : Ma progression ========== -->
+<section class="mt-12" aria-labelledby="progress-title" [attr.aria-busy]="courseStore.loading()">
+  <p class="eyebrow">Suivi</p>
+  <h2 id="progress-title" class="mt-2 font-display text-title-md mobile:text-title-md-m">Ma progression</h2>
+
+  @if (courseStore.loading()) {
+    <div class="mt-6 grid grid-cols-3 gap-4 mobile:grid-cols-1">
+      @for (item of [1, 2, 3]; track item) {
+        <div class="h-36 animate-pulse rounded-md bg-surface"></div>
+      }
+    </div>
+  } @else if (courseStore.error()) {
+    <div class="mt-6 rounded-md border border-error-border bg-error-bg p-6" role="alert">
+      <p class="text-body font-semibold text-error">{{ courseStore.error() }}</p>
+      <button type="button" class="btn-secondary mt-4" (click)="reloadProgress()">Réessayer</button>
+    </div>
+  } @else {
+    <div class="mt-6 grid grid-cols-3 gap-4 mobile:grid-cols-1">
+      <app-stat-card
+        label="Progression globale"
+        [value]="courseStore.globalProgress().percent"
+        unit="%"
+        hint="sur vos formations accessibles"
+      />
+      <app-stat-card
+        label="Leçons terminées"
+        [value]="courseStore.globalProgress().completed"
+        [hint]="'sur ' + courseStore.globalProgress().total + ' leçons'"
+      />
+      <app-stat-card
+        label="Formations terminées"
+        [value]="completedCourses()"
+        [hint]="'sur ' + accessibleCourses().length + ' accessibles'"
+      />
+    </div>
+
+    <div class="mt-4 rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m">
+      <app-progress-bar [value]="courseStore.globalProgress().percent" label="Progression globale" [showValue]="true" />
+
+      @if (accessibleCourses().length > 0) {
+        <ul class="mt-6 flex flex-col divide-y divide-border-subtle border-t border-border-subtle">
+          @for (item of accessibleCourses(); track item.course._id) {
+            <li class="grid grid-cols-[minmax(0,1fr)_minmax(0,16rem)] items-center gap-6 py-4 mobile:grid-cols-1 mobile:gap-2">
+              <div class="min-w-0">
+                <a [routerLink]="['/courses', item.course._id]" class="block truncate text-body font-semibold hover:text-accent-light">
+                  {{ item.course.title }}
+                </a>
+                <p class="mt-1 font-mono text-caption text-text-muted">
+                  {{ item.completedLessons }} / {{ item.totalLessons }} {{ item.totalLessons > 1 ? 'leçons' : 'leçon' }} ·
+                  {{ item.course.level | levelLabel }}
+                </p>
+              </div>
+              <app-progress-bar [value]="item.percent" [label]="'Progression : ' + item.course.title" [showValue]="true" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="mt-4 text-body-sm text-text-muted">Aucune formation accessible pour le moment.</p>
+      }
+    </div>
+  }
+</section>
+
+<!-- ========== Bloc 4 : Sécurité ========== -->
+<section class="mt-12 rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m" aria-labelledby="security-title">
+  <p class="eyebrow">Sécurité</p>
+  <h2 id="security-title" class="mt-2 font-display text-title-md mobile:text-title-md-m">Changer mon mot de passe</h2>
+  <p class="mt-2 text-body-sm text-text-muted">Saisissez votre mot de passe actuel, puis choisissez-en un nouveau.</p>
+  <div class="mt-6 max-w-xl">
+    <app-change-password-form submitLabel="Mettre à jour le mot de passe" (changed)="onPasswordChanged()" />
+  </div>
+</section>
