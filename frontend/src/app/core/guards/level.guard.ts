@@ -15,7 +15,9 @@ import { CourseStore } from '../stores/course.store';
  * 1. niveau accessible = 0 (aucune inscription ou inscription expirée) → page « accès verrouillé » ;
  * 2. formation déjà connue dans CourseStore et verrouillée → page « accès verrouillé » ;
  * 3. sinon (ex. leçon : son niveau n'est pas connu sans appel HTTP) → on laisse passer
- *    et on délègue au backend (l'errorInterceptor affichera un toast en cas de 403).
+ *    et on délègue au backend : en cas de 403 LEVEL_LOCKED / ENROLLMENT_EXPIRED, le lecteur de
+ *    leçon redirige lui-même vers la page « accès verrouillé » (et la page formation affiche
+ *    « Formation verrouillée »).
  */
 export const levelGuard: CanActivateFn = (route) => {
   const authStore = inject(AuthStore);
