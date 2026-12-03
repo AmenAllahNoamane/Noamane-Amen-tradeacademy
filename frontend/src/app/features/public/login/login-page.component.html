@@ -1,10 +1,15 @@
-<!-- TODO(#14) : mise en page fidèle à la maquette Connexion (deux colonnes). -->
-<main class="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-gutter mobile:px-gutter-m">
+<app-auth-shell
+  headline="Reprenez là où"
+  headlineEmphasis="le marché"
+  headlineEnd="vous a laissé."
+  tagline="Des formations par niveau · un parcours qui avance avec vous."
+>
   <p class="eyebrow">Connexion</p>
   <h1 class="mt-4 font-display text-display-md mobile:text-display-md-m">Bon retour.</h1>
-  <p class="mt-3 text-text-muted">Connectez-vous avec les identifiants reçus par e-mail.</p>
+  <p class="mt-3 text-body text-text-muted">Connectez-vous avec les identifiants reçus par e-mail.</p>
 
   <form class="mt-10 flex flex-col gap-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <!-- E-mail -->
     <div>
       <label for="email" class="form-label">E-mail</label>
       <input
@@ -28,31 +33,76 @@
       }
     </div>
 
+    <!-- Mot de passe (composant partagé avec bouton afficher / masquer) -->
     <div>
-      <label for="password" class="form-label">Mot de passe</label>
-      <input
-        id="password"
-        type="password"
-        class="form-input"
-        formControlName="password"
+      <app-password-field
+        inputId="password"
+        label="Mot de passe"
         autocomplete="current-password"
-        [attr.aria-invalid]="showError('password')"
-        aria-describedby="password-error"
+        placeholder="••••••••"
+        [control]="form.controls.password"
+        [invalid]="showError('password')"
+        describedBy="password-error"
       />
       @if (showError('password')) {
         <p id="password-error" class="form-error">Le mot de passe est obligatoire.</p>
       }
     </div>
 
-    <!-- Erreur renvoyée par l'API (identifiants incorrects, trop de tentatives…) -->
+    <!-- Rester connecté + mot de passe oublié -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <label class="flex min-h-touch cursor-pointer items-center gap-3 text-body text-text">
+        <input type="checkbox" formControlName="remember" class="h-5 w-5 cursor-pointer accent-accent" />
+        Rester connecté
+      </label>
+      <button
+        type="button"
+        class="min-h-touch text-body font-semibold text-text underline underline-offset-4 hover:text-accent-light"
+        [attr.aria-expanded]="showForgotHelp()"
+        aria-controls="forgot-help"
+        (click)="showForgotHelp.set(!showForgotHelp())"
+      >
+        Mot de passe oublié ?
+      </button>
+    </div>
+
+    @if (showForgotHelp()) {
+      <p id="forgot-help" class="rounded-md border border-info-border bg-info-bg px-4 py-3 text-label text-info">
+        Pour des raisons de sécurité, seul l'administrateur peut réinitialiser votre mot de passe.
+        Contactez-le : il vous enverra un mot de passe temporaire à changer à la connexion.
+      </p>
+    }
+
+    <!-- Erreur renvoyée par l'API (identifiants incorrects, compte désactivé, trop de tentatives…) -->
     @if (errorMessage(); as message) {
       <p class="rounded-md border border-error-border bg-error-bg px-4 py-3 text-label font-semibold text-error" role="alert">
         {{ message }}
       </p>
     }
 
-    <button type="submit" class="btn-primary w-full" [disabled]="form.invalid || submitting()">
-      {{ submitting() ? 'Connexion…' : 'Se connecter' }}
+    <button type="submit" class="btn-primary h-btn-lg w-full" [disabled]="form.invalid || submitting()">
+      @if (submitting()) {
+        <span class="h-4 w-4 animate-spinner rounded-full border-2 border-text-on-accent border-t-transparent" aria-hidden="true"></span>
+        Connexion…
+      } @else {
+        Se connecter
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
+      }
     </button>
   </form>
-</main>
+
+  <!-- Pas de compte : inscription sur demande (pas de création libre) -->
+  <div class="mt-10 flex items-center gap-4 text-body text-text-muted">
+    <span class="h-px flex-1 bg-border-subtle"></span>
+    Pas encore de compte ?
+    <span class="h-px flex-1 bg-border-subtle"></span>
+  </div>
+  <p class="mt-5 text-center text-body text-text-muted">
+    L'inscription se fait sur demande.
+    <a routerLink="/" fragment="inscription" class="font-semibold text-text underline underline-offset-4 hover:text-accent-light">
+      Demander une inscription
+    </a>
+  </p>
+</app-auth-shell>
