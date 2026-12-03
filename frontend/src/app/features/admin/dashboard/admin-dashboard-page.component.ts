@@ -4,14 +4,20 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
-import { Stats } from '../../../core/models';
+import { ContactStatus, Stats } from '../../../core/models';
 import { apiErrorMessage } from '../../../core/services/api-error.util';
 import { StatsService } from '../../../core/services/stats.service';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { RequestCountsStore } from '../../../core/stores/request-counts.store';
+import { ChartPoint, ChartUnit } from '../../../shared/charts/chart-theme';
+import { BarChartComponent } from '../../../shared/components/charts/bar-chart/bar-chart.component';
+import { DonutChartComponent } from '../../../shared/components/charts/donut-chart/donut-chart.component';
+import { LineChartComponent } from '../../../shared/components/charts/line-chart/line-chart.component';
 import { ProgressBarComponent } from '../../../shared/components/progress-bar/progress-bar.component';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { LevelLabelPipe } from '../../../shared/pipes/level-label.pipe';
+import { StatusLabelPipe } from '../../../shared/pipes/status-label.pipe';
+import { ExpiringAccessesComponent } from './expiring-accesses/expiring-accesses.component';
 import { RecentEnrollmentsComponent } from './recent-enrollments/recent-enrollments.component';
 import { RecentRequestsComponent } from './recent-requests/recent-requests.component';
 
@@ -22,6 +28,19 @@ type LoadState<T> = { status: 'loading' } | { status: 'success'; data: T } | { s
 function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count > 1 ? pluralForm : singular}`;
 }
+
+/** Ordre d'affichage des statuts de demande dans le graphique (cycle de vie). */
+const STATUS_ORDER: ContactStatus[] = ['NEW', 'IN_PROGRESS', 'ACCEPTED', 'REJECTED'];
+
+/** Date courte d'un début de semaine : « 14 sept. » (UTC, comme le regroupement côté API). */
+const WEEK_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** Unités des info-bulles (« 1 inscription », « 3 inscriptions »). */
+const UNITS: Record<'enrollment' | 'student' | 'request', ChartUnit> = {
+  enrollment: { singular: 'inscription', plural: 'inscriptions' },
+  student: { singular: 'apprenant', plural: 'apprenants' },
+  request: { singular: 'demande', plural: 'demandes' },
+};
 
 /**
  * Tableau de bord administrateur (F09, maquette « Admin · Tableau de bord »), URL /admin.
@@ -40,6 +59,10 @@ function plural(count: number, singular: string, pluralForm: string): string {
     ProgressBarComponent,
     RecentRequestsComponent,
     RecentEnrollmentsComponent,
+    LineChartComponent,
+    DonutChartComponent,
+    BarChartComponent,
+    ExpiringAccessesComponent,
   ],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-6">
@@ -171,7 +194,71 @@ function plural(count: number, singular: string, pluralForm: string): string {
       }
     </section>
 
-    <!-- 3. Dernières demandes et inscriptions -->
+    <!-- 3. Graphiques : un seul GET /stats, chaque graphique gère ses états (squelette / vide / erreur). -->
+    <div class="mt-10 grid grid-cols-[3fr_2fr] gap-4 tablet:grid-cols-1">
+      <app-line-chart
+        title="Nouvelles inscriptions"
+        subtitle="Par semaine · 12 dernières semaines"
+        [data]="weeklyEnrollments()"
+        [unit]="units.enrollment"
+        tooltipTitlePrefix="Semaine du"
+        emptyMessage="Aucune inscription sur les 12 dernières semaines."
+        [loading]="loading()"
+        [error]="errorMessage()"
+        (retry)="reload()"
+      />
+      <app-donut-chart
+        title="Apprenants par niveau"
+        subtitle="Niveau de l'inscription la plus récente"
+        [data]="studentsByLevel()"
+        [unit]="units.student"
+        [tones]="['accent-light', 'info', 'success']"
+        centerLabel="apprenants"
+        emptyMessage="Aucun apprenant inscrit pour le moment."
+        [loading]="loading()"
+        [error]="errorMessage()"
+        (retry)="reload()"
+      />
+    </div>
+
+    <div class="mt-4 grid grid-cols-[3fr_2fr] gap-4 tablet:grid-cols-1">
+      <app-bar-chart
+        title="Progression moyenne par formation"
+        subtitle="Leçons terminées par les apprenants qui ont accès à la formation"
+        [data]="courseProgress()"
+        [horizontal]="true"
+        format="percent"
+        [max]="100"
+        emptyMessage="Aucune leçon terminée pour le moment."
+        [loading]="loading()"
+        [error]="errorMessage()"
+        (retry)="reload()"
+      />
+      <app-bar-chart
+        title="Demandes par statut"
+        subtitle="Toutes les demandes reçues"
+        [data]="requestsByStatus()"
+        [unit]="units.request"
+        [tones]="['info', 'warning', 'success', 'error']"
+        emptyMessage="Aucune demande reçue pour le moment."
+        [loading]="loading()"
+        [error]="errorMessage()"
+        (retry)="reload()"
+      />
+    </div>
+
+    <div class="mt-4">
+      <app-expiring-accesses
+        [items]="stats()?.expiringAccesses?.items ?? []"
+        [total]="stats()?.expiringAccesses?.total ?? 0"
+        [days]="stats()?.expiringAccesses?.days ?? 60"
+        [loading]="loading()"
+        [error]="errorMessage()"
+        (retry)="reload()"
+      />
+    </div>
+
+    <!-- 4. Dernières demandes et inscriptions -->
     <div class="mt-10 grid grid-cols-[1.6fr_1fr] gap-4 tablet:grid-cols-1">
       <app-recent-requests
         [requests]="stats()?.latestContactRequests ?? []"
@@ -231,6 +318,36 @@ export class AdminDashboardPageComponent {
     const state = this.state();
     return state.status === 'error' ? state.message : '';
   });
+  protected readonly loading = computed(() => this.state().status === 'loading');
+
+  // ---------- Données des graphiques (format commun { label, value }) ----------
+  protected readonly units = UNITS;
+  private readonly statusLabel = new StatusLabelPipe(); // pipe pur : utilisable aussi en TypeScript
+
+  /** Courbe : « 14 sept. » → nombre d'inscriptions de la semaine. */
+  protected readonly weeklyEnrollments = computed<ChartPoint[]>(() =>
+    (this.stats()?.enrollmentsByWeek ?? []).map((week) => ({
+      label: WEEK_FORMAT.format(new Date(week.weekStart)),
+      value: week.count,
+    })),
+  );
+
+  /** Anneau : libellé du niveau → nombre d'apprenants. */
+  protected readonly studentsByLevel = computed<ChartPoint[]>(() =>
+    (this.stats()?.studentsByLevel ?? []).map((row) => ({ label: row.level.title, value: row.count })),
+  );
+
+  /** Barres : « Nouvelle », « En cours », « Acceptée », « Refusée » (pipe statusLabel). */
+  protected readonly requestsByStatus = computed<ChartPoint[]>(() => {
+    const byStatus = this.stats()?.contactRequests.byStatus;
+    if (!byStatus) return [];
+    return STATUS_ORDER.map((status) => ({ label: this.statusLabel.transform(status), value: byStatus[status] ?? 0 }));
+  });
+
+  /** Barres horizontales : titre de la formation → progression moyenne en %. */
+  protected readonly courseProgress = computed<ChartPoint[]>(() =>
+    (this.stats()?.courseProgress ?? []).map((row) => ({ label: row.course.title, value: row.averagePercent })),
+  );
 
   /** Phrase sous le titre : « 4 nouvelles demandes et 18 accès qui expirent dans les 30 jours. » */
   protected readonly summary = computed(() => {
