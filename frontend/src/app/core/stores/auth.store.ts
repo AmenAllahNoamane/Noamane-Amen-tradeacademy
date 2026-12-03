@@ -2,7 +2,16 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 
-import { ChangePasswordRequest, LoginRequest, Me, MeEnrollment, MessageResponse, TokenPayload, User } from '../models';
+import {
+  ChangePasswordRequest,
+  LoginRequest,
+  Me,
+  MeEnrollment,
+  MessageResponse,
+  TokenPayload,
+  UpdateMeRequest,
+  User,
+} from '../models';
 import { AuthService } from '../services/auth.service';
 import { ToastService } from '../services/toast.service';
 
@@ -133,6 +142,20 @@ export class AuthStore {
   /** GET /auth/me : met à jour l'utilisateur et son inscription. */
   loadMe(): Observable<Me> {
     return this.authService.me().pipe(
+      tap((me) => {
+        this._user.set(me.user);
+        this._enrollment.set(me.enrollment);
+      }),
+    );
+  }
+
+  /**
+   * Modification du profil (PATCH /auth/me). La réponse a la forme de GET /auth/me : on met à jour
+   * les MÊMES signaux, donc tout ce qui les lit (nom dans la barre latérale, salutation du tableau
+   * de bord) change immédiatement, sans recharger la page.
+   */
+  updateProfile(body: UpdateMeRequest): Observable<Me> {
+    return this.authService.updateMe(body).pipe(
       tap((me) => {
         this._user.set(me.user);
         this._enrollment.set(me.enrollment);
