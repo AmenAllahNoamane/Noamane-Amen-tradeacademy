@@ -5,6 +5,26 @@
 @tailwind utilities;
 
 @layer base {
+  /* Palette des graphiques (Chart.js dessine dans un <canvas> : il ne connaît pas les classes Tailwind).
+     Les valeurs sont recopiées depuis tailwind.config.js par theme() à la compilation, puis lues en
+     TypeScript par shared/charts/chart-theme.ts (getComputedStyle). Une seule source : les tokens. */
+  :root {
+    --chart-text: theme('colors.text.DEFAULT');
+    --chart-muted: theme('colors.text.muted');
+    --chart-grid: theme('colors.border.subtle');
+    --chart-border: theme('colors.border.strong');
+    --chart-surface: theme('colors.surface.toast');
+    --chart-track: theme('colors.surface.raised');
+    --chart-accent: theme('colors.accent.DEFAULT');
+    --chart-accent-light: theme('colors.accent.light');
+    --chart-success: theme('colors.success.DEFAULT');
+    --chart-warning: theme('colors.warning.DEFAULT');
+    --chart-error: theme('colors.error.DEFAULT');
+    --chart-info: theme('colors.info.DEFAULT');
+    --chart-font-body: theme('fontFamily.body');
+    --chart-font-mono: theme('fontFamily.mono');
+  }
+
   html {
     color-scheme: dark; /* barres de défilement et contrôles natifs en thème sombre */
   }

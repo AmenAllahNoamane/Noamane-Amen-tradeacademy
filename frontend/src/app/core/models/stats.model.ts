@@ -34,4 +34,25 @@ export interface Stats {
     status: ContactStatus;
     createdAt: string;
   }[];
+  /** Nouvelles inscriptions par semaine : 12 semaines, de la plus ancienne à la plus récente (vides = 0). */
+  enrollmentsByWeek: { weekStart: string; count: number }[];
+  /** Progression moyenne (0-100) des apprenants ayant accès à chaque formation publiée. */
+  courseProgress: {
+    course: { _id: string; title: string };
+    level: { number: LevelNumber; title: string };
+    lessonCount: number;
+    learnerCount: number;
+    averagePercent: number;
+  }[];
+  /** Accès actifs qui se terminent dans les `days` prochains jours (8 au plus, total = nombre complet). */
+  expiringAccesses: {
+    days: number;
+    total: number;
+    items: {
+      user: { _id: string; firstName: string; lastName: string; email: string };
+      level: { number: LevelNumber; title: string };
+      endDate: string;
+      daysLeft: number;
+    }[];
+  };
 }

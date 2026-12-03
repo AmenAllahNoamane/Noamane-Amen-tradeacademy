@@ -910,6 +910,85 @@ const definition = {
               },
             },
           },
+          enrollmentsByWeek: {
+            type: 'array',
+            description:
+              'Nouvelles inscriptions (date de création) par semaine sur les 12 dernières semaines, semaine en cours ' +
+              'comprise, de la plus ancienne à la plus récente. Toujours 12 éléments : une semaine sans inscription vaut 0. ' +
+              'Une semaine commence le lundi à 00:00 UTC.',
+            items: {
+              type: 'object',
+              properties: {
+                weekStart: { type: 'string', format: 'date-time', example: '2026-11-30T00:00:00.000Z' },
+                count: { type: 'integer', example: 3 },
+              },
+            },
+          },
+          courseProgress: {
+            type: 'array',
+            description:
+              'Progression moyenne par formation publiée. Apprenants pris en compte : statut « active » et niveau de ' +
+              "l'inscription la plus récente ≥ niveau de la formation (accès cumulatif). Pour chacun : part des leçons " +
+              'terminées (0 % s\'il n\'a rien commencé) ; averagePercent = moyenne arrondie de ces parts.',
+            items: {
+              type: 'object',
+              properties: {
+                course: {
+                  type: 'object',
+                  properties: {
+                    _id: { type: 'string', example: '665f1c2e9b1d4a0012345900' },
+                    title: { type: 'string', example: 'Analyse technique' },
+                  },
+                },
+                level: {
+                  type: 'object',
+                  properties: {
+                    number: { type: 'integer', enum: [1, 2, 3], example: 2 },
+                    title: { type: 'string', example: 'Intermédiaire' },
+                  },
+                },
+                lessonCount: { type: 'integer', description: 'Nombre de leçons de la formation', example: 4 },
+                learnerCount: { type: 'integer', description: 'Apprenants ayant accès à la formation', example: 7 },
+                averagePercent: { type: 'integer', minimum: 0, maximum: 100, example: 42 },
+              },
+            },
+          },
+          expiringAccesses: {
+            type: 'object',
+            description:
+              "Apprenants au statut « active » dont l'inscription la plus récente se termine dans les 60 prochains jours, " +
+              "triés par date d'expiration croissante (8 au plus ; total = nombre complet).",
+            properties: {
+              days: { type: 'integer', description: 'Fenêtre en jours', example: 60 },
+              total: { type: 'integer', example: 5 },
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    user: {
+                      type: 'object',
+                      properties: {
+                        _id: { type: 'string', example: '665f1c2e9b1d4a0012345678' },
+                        firstName: { type: 'string', example: 'Sara' },
+                        lastName: { type: 'string', example: 'Benali' },
+                        email: { type: 'string', format: 'email', example: 'sara@example.com' },
+                      },
+                    },
+                    level: {
+                      type: 'object',
+                      properties: {
+                        number: { type: 'integer', enum: [1, 2, 3], example: 1 },
+                        title: { type: 'string', example: 'Débutant' },
+                      },
+                    },
+                    endDate: { type: 'string', format: 'date-time', example: '2027-01-15T00:00:00.000Z' },
+                    daysLeft: { type: 'integer', description: 'Jours restants (arrondi supérieur)', example: 43 },
+                  },
+                },
+              },
+            },
+          },
         },
       },
       Me: {
