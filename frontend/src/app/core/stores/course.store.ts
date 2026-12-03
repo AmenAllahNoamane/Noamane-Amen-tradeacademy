@@ -1,8 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Subscription, forkJoin, of } from 'rxjs';
+import { Subscription, catchError, forkJoin, map, of, throwError } from 'rxjs';
 
 import { Course, CourseCardItem, CourseFilters, CourseProgressStatus, ModuleWithLessons, ProgressSummary } from '../models';
-import { apiErrorMessage } from '../services/api-error.util';
+import { apiErrorMessage, lockedAccessCode } from '../services/api-error.util';
 import { CourseService } from '../services/course.service';
 import { ModuleService } from '../services/module.service';
 import { ProgressService } from '../services/progress.service';
@@ -129,11 +129,27 @@ export class CourseStore {
     });
   }
 
-  /** GET /courses/:id/modules → selectedCourse + modules (avec leurs leçons). */
+  /**
+   * GET /courses/:id/modules → selectedCourse + modules (avec leurs leçons).
+   * Apprenant sans accès (403 LEVEL_LOCKED / ENROLLMENT_EXPIRED) : le backend refuse le sommaire.
+   * On charge alors seulement la fiche (GET /courses/:id, autorisée) marquée verrouillée, sans
+   * modules : la page affiche « Formation verrouillée » au lieu d'une erreur.
+   */
   loadModules(courseId: string): void {
     this.start();
     this._modules.set([]);
-    this.request = this.moduleService.getByCourse(courseId).subscribe({
+    this.request = this.moduleService
+      .getByCourse(courseId)
+      .pipe(
+        catchError((err: unknown) =>
+          lockedAccessCode(err)
+            ? this.courseService
+                .getById(courseId)
+                .pipe(map((course) => ({ course: { ...course, isLocked: true }, modules: [] as ModuleWithLessons[] })))
+            : throwError(() => err),
+        ),
+      )
+      .subscribe({
       next: ({ course, modules }) => {
         this._selectedCourse.set(course);
         this._modules.set(modules);
@@ -141,6 +157,55 @@ export class CourseStore {
       },
       error: (err) => this.fail(err),
     });
+  }
+
+  /**
+   * Lecteur de leçon : charge le sommaire de la formation seulement s'il n'est pas déjà en mémoire
+   * (passer d'une leçon à la suivante de la même formation ne relance pas la requête).
+   */
+  ensureModules(courseId: string): void {
+    const alreadyLoaded = this._selectedCourse()?._id === courseId && this._modules().length > 0;
+    if (!alreadyLoaded) {
+      this.loadModules(courseId);
+    }
+  }
+
+  /**
+   * Après POST/DELETE /lessons/:id/complete : met à jour localement le sommaire (coche de la leçon)
+   * et la progression de la formation (tableau de bord), sans recharger depuis l'API.
+   * update() crée de NOUVEAUX objets : les computed() et les composants OnPush voient le changement.
+   */
+  setLessonCompleted(courseId: string, lessonId: string, completed: boolean): void {
+    let changed = false;
+    this._modules.update((modules) =>
+      modules.map((module) => ({
+        ...module,
+        lessons: module.lessons.map((lesson) => {
+          if (lesson._id !== lessonId || lesson.completed === completed) return lesson;
+          changed = true;
+          return { ...lesson, completed };
+        }),
+      })),
+    );
+    if (!changed) return; // déjà dans cet état (ou sommaire non chargé) : rien à recompter
+
+    this._progress.update((progress) => {
+      if (!progress) return progress;
+      return {
+        ...progress,
+        courses: progress.courses.map((item) => {
+          if (item.course._id !== courseId) return item;
+          const completedLessons = Math.max(0, item.completedLessons + (completed ? 1 : -1));
+          const percent = item.totalLessons > 0 ? Math.round((completedLessons / item.totalLessons) * 100) : 0;
+          return { ...item, completedLessons, percent };
+        }),
+      };
+    });
+  }
+
+  /** Le backend mémorise la dernière leçon ouverte (GET /lessons/:id) : on fait de même localement (« Reprendre »). */
+  setLastLesson(lesson: { _id: string; title: string; courseId: string }): void {
+    this._progress.update((progress) => ({ courses: progress?.courses ?? [], lastLessonViewed: lesson }));
   }
 
   /** Statut d'une carte : verrouillée > terminée (100 %) > en cours (au moins une leçon) > à commencer. */

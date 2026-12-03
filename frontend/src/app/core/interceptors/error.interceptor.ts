@@ -6,12 +6,14 @@ import { catchError, throwError } from 'rxjs';
 import { SERVER_UNREACHABLE_MESSAGE, readApiError } from '../services/api-error.util';
 import { ToastService } from '../services/toast.service';
 import { AuthStore } from '../stores/auth.store';
+import { SILENT_ACCESS_ERRORS } from './http-context.tokens';
 
 /**
  * Traitement CENTRALISÉ des erreurs HTTP (les composants n'ont plus à le répéter) :
  * - 401 : session expirée ou compte désactivé → déconnexion + /connexion (avec returnUrl) ;
  * - 403 MUST_CHANGE_PASSWORD → /changer-mot-de-passe ;
- * - 403 LEVEL_LOCKED / ENROLLMENT_EXPIRED → toast explicite ;
+ * - 403 LEVEL_LOCKED / ENROLLMENT_EXPIRED → toast explicite, sauf si la requête porte
+ *   SILENT_ACCESS_ERRORS (la page affiche alors son propre message : formation verrouillée…) ;
  * - 429 (trop de requêtes) → toast ;
  * - 0 (pas de réponse) ou 5xx → toast « Serveur injoignable ».
  * Les erreurs 400 / 404 / 409 sont laissées aux formulaires (messages par champ).
@@ -49,6 +51,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           if (req.url.endsWith('/auth/login')) break;
           if (apiError?.code === 'MUST_CHANGE_PASSWORD') {
             router.navigate(['/changer-mot-de-passe']);
+          } else if (isAccessCode(apiError?.code) && req.context.get(SILENT_ACCESS_ERRORS)) {
+            // L'appelant gère lui-même ce refus (message dans la page) : pas de toast en double.
           } else if (apiError?.code === 'LEVEL_LOCKED') {
             toast.warning("Ce contenu n'est pas inclus dans votre niveau de formation.");
           } else if (apiError?.code === 'ENROLLMENT_EXPIRED') {
@@ -73,3 +77,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
+
+/** Codes de refus liés au niveau ou à l'inscription (et non au rôle ou au mot de passe). */
+function isAccessCode(code: string | undefined): boolean {
+  return code === 'LEVEL_LOCKED' || code === 'ENROLLMENT_EXPIRED';
+}

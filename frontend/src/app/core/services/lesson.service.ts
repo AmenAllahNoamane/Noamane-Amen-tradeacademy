@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { silentAccessErrors } from '../interceptors/http-context.tokens';
 import { Lesson, LessonInput } from '../models';
 
 /** Lecture et CRUD des leçons. Les fichiers (vidéo, PDF) sont gérés par MediaService. */
@@ -11,9 +12,12 @@ export class LessonService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
-  /** GET /lessons/:id — 403 LEVEL_LOCKED / ENROLLMENT_EXPIRED si l'apprenant n'y a pas droit. */
+  /**
+   * GET /lessons/:id — 403 LEVEL_LOCKED / ENROLLMENT_EXPIRED si l'apprenant n'y a pas droit.
+   * Pas de toast pour ces refus : le lecteur redirige vers la page « accès verrouillé ».
+   */
   getById(id: string): Observable<Lesson> {
-    return this.http.get<Lesson>(`${this.api}/lessons/${id}`);
+    return this.http.get<Lesson>(`${this.api}/lessons/${id}`, { context: silentAccessErrors() });
   }
 
   /** POST /modules/:moduleId/lessons (ADMIN). */
