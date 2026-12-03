@@ -2,7 +2,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as moduleService from '../services/module.service.js';
 
-// GET /api/courses/:courseId/modules — req.user est absent pour un visiteur (optionalAuth).
+// GET /api/courses/:courseId/modules — réservé aux utilisateurs connectés (requireAuth).
 export const listByCourse = asyncHandler(async (req, res) => {
   const result = await moduleService.listModules(req.user, req.params.courseId);
   res.json(result);

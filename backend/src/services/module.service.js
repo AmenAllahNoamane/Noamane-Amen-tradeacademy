@@ -3,6 +3,7 @@ import { Module, Lesson, Progress } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { nextOrder, reorderChildren } from '../utils/ordering.js';
 import { getCourse } from './course.service.js';
+import { assertCanAccessLevel } from './access.service.js';
 
 // Résumé d'une leçon dans la liste des modules.
 // Les chemins des fichiers ne sont JAMAIS envoyés à un non-administrateur :
@@ -28,10 +29,14 @@ function toLessonSummary(lesson, user, completedIds) {
 }
 
 // GET /courses/:courseId/modules — modules triés par ordre, chacun avec ses leçons triées.
-// getCourse applique les règles de visibilité (404 si non publiée sauf ADMIN)
-// et ajoute `isLocked` pour un apprenant.
+// Mêmes règles d'accès que la lecture d'une leçon (le sommaire fait partie du contenu payant) :
+// 1. getCourse : formation publiée (sinon 404, sauf ADMIN) ;
+// 2. assertCanAccessLevel : inscription non expirée (sinon 403 ENROLLMENT_EXPIRED) et niveau acquis
+//    suffisant (sinon 403 LEVEL_LOCKED). L'ADMIN passe toujours.
+// Le compte actif et non supprimé est vérifié avant, par requireAuth (route).
 export async function listModules(user, courseId) {
   const course = await getCourse(user, courseId);
+  await assertCanAccessLevel(user, course.level.number);
 
   const modules = await Module.find({ course: course._id }).sort({ order: 1 }).lean();
   const moduleIds = modules.map((mod) => mod._id);
