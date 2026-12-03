@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, filter, map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { silentAccessErrors } from '../interceptors/http-context.tokens';
 import { Lesson, MediaKind, MediaToken, UploadEvent } from '../models';
 
 /** Limites d'import du serveur (backend/src/middlewares/upload.js), rappelées dans l'interface. */
@@ -22,9 +23,12 @@ export class MediaService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
-  /** GET /lessons/:id/media-token → { token, expiresIn, videoUrl, pdfUrl }. */
+  /**
+   * GET /lessons/:id/media-token → { token, expiresIn, videoUrl, pdfUrl }.
+   * Un refus de niveau/inscription (403) est géré par le lecteur de leçon : pas de toast.
+   */
   getToken(lessonId: string): Observable<MediaToken> {
-    return this.http.get<MediaToken>(`${this.api}/lessons/${lessonId}/media-token`);
+    return this.http.get<MediaToken>(`${this.api}/lessons/${lessonId}/media-token`, { context: silentAccessErrors() });
   }
 
   /**

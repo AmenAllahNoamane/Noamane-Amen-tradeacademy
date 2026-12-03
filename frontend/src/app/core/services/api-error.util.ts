@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { ApiError } from '../models';
+import { AccessCode, ApiError } from '../models';
 
 /** Message affiché quand l'API ne répond pas (backend arrêté, réseau coupé, erreur 5xx). */
 export const SERVER_UNREACHABLE_MESSAGE = 'Serveur injoignable. Réessayez dans quelques instants.';
@@ -22,4 +22,14 @@ export function apiErrorMessage(error: unknown, fallback = 'Une erreur est surve
     return SERVER_UNREACHABLE_MESSAGE;
   }
   return readApiError(error)?.message ?? fallback;
+}
+
+/**
+ * Code de refus « contenu verrouillé » d'une erreur 403 (LEVEL_LOCKED ou ENROLLMENT_EXPIRED),
+ * sinon null. Sert aux pages qui affichent leur propre message au lieu d'un simple toast.
+ */
+export function lockedAccessCode(error: unknown): Extract<AccessCode, 'LEVEL_LOCKED' | 'ENROLLMENT_EXPIRED'> | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 403) return null;
+  const code = readApiError(error)?.code;
+  return code === 'LEVEL_LOCKED' || code === 'ENROLLMENT_EXPIRED' ? code : null;
 }

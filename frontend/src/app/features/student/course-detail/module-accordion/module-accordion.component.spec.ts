@@ -57,4 +57,12 @@ describe('ModuleAccordionComponent', () => {
     element.querySelector('button')?.click();
     expect(emitted).toBe('module-1');
   });
+
+  it('met en avant la leçon ouverte dans le lecteur (aria-current)', () => {
+    fixture.componentRef.setInput('currentLessonId', 'lesson-2');
+    fixture.detectChanges();
+    const links = element.querySelectorAll('a');
+    expect(links[0].getAttribute('aria-current')).toBeNull();
+    expect(links[1].getAttribute('aria-current')).toBe('page');
+  });
 });

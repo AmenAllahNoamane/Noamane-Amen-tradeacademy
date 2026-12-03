@@ -256,12 +256,16 @@ router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
  *     tags: [Modules]
  *     summary: Modules et leçons d'une formation
  *     description: >
- *       Authentification facultative, mêmes règles de visibilité que GET /courses/{id} :
- *       une formation non publiée répond 404 sauf pour l'administrateur.
+ *       Authentification obligatoire : le sommaire (titres des modules et des leçons) fait partie
+ *       du contenu protégé, avec les mêmes règles d'accès que GET /lessons/{id}.
+ *       Une formation non publiée répond 404 sauf pour l'administrateur.
+ *       Apprenant : inscription non expirée (sinon 403 `ENROLLMENT_EXPIRED`) et niveau acquis
+ *       supérieur ou égal au niveau de la formation (sinon 403 `LEVEL_LOCKED`).
+ *       L'administrateur a toujours accès à tout.
  *       Renvoie la formation et ses modules triés par ordre, chacun avec ses leçons triées
  *       (titre, durée, ordre, hasVideo, hasPdf). Les chemins des fichiers ne sont jamais envoyés
  *       à un non-administrateur. Pour un apprenant : `course.isLocked` et `completed` sur chaque leçon.
- *     security: [{}, { bearerAuth: [] }]
+ *     security: [{ bearerAuth: [] }]
  *     parameters:
  *       - in: path
  *         name: courseId
@@ -280,6 +284,8 @@ router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  *             example: { message: 'Valeur invalide pour le champ « _id »' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/ContentLocked' }
  *       404:
  *         description: Formation introuvable ou non publiée
  *         content:
@@ -287,7 +293,7 @@ router.delete('/:id', requireAuth(), requireRole('ADMIN'), controller.remove);
  *             schema: { $ref: '#/components/schemas/Error' }
  *             example: { message: 'Formation introuvable' }
  */
-router.get('/:courseId/modules', optionalAuth, moduleController.listByCourse);
+router.get('/:courseId/modules', requireAuth(), moduleController.listByCourse);
 
 /**
  * @openapi
