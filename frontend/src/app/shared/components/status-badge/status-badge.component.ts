@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
-import { ContactStatus } from '../../../core/models';
-import { PublicationStatus, StatusLabelPipe, UserDisplayStatus } from '../../pipes/status-label.pipe';
+import { AnyStatus, StatusLabelPipe } from '../../pipes/status-label.pipe';
 
 /** Couleur du badge (tokens d'état de docs/design-tokens.md). */
 type Tone = 'success' | 'warning' | 'error' | 'info' | 'neutral';
 
 /** Couleur associée à chaque statut (apprenants, demandes de contact, publication des formations). */
-const TONES: Record<UserDisplayStatus | ContactStatus | PublicationStatus, Tone> = {
+const TONES: Record<AnyStatus, Tone> = {
   active: 'success',
   expiring: 'warning',
   expired: 'error',
@@ -18,6 +17,11 @@ const TONES: Record<UserDisplayStatus | ContactStatus | PublicationStatus, Tone>
   REJECTED: 'neutral', // maquette « Admin · Demandes » : ○ Refusée (puce creuse, sans couleur)
   published: 'success',
   draft: 'neutral', // maquette « Admin · Formations » : ● Brouillon, sans couleur d'état
+  // Maquette « Apprenant · Tableau de bord » : ● Terminée (vert), ● En cours (bleu), ○ Verrouillée
+  completed: 'success',
+  started: 'info',
+  not_started: 'neutral',
+  locked: 'neutral',
 };
 
 /** Classes Tailwind par couleur : texte, fond et bordure du badge, puis couleur de la puce. */
@@ -34,7 +38,8 @@ const TONE_CLASSES: Record<Tone, { badge: string; dot: string }> = {
  * Badge de statut « pastille + libellé » (ex. ● Actif, ● Expiré, ○ Désactivé).
  * Composant PRÉSENTATIONNEL : il reçoit le code du statut (@Input) et en déduit la couleur ;
  * le libellé français vient du pipe statusLabel.
- * Utilisé par : liste et formulaire des apprenants, liste et détail des demandes, formations.
+ * Utilisé par : liste et formulaire des apprenants, liste et détail des demandes, formations,
+ * cartes de formation de l'espace apprenant (CourseCard).
  */
 @Component({
   selector: 'app-status-badge',
@@ -51,8 +56,8 @@ const TONE_CLASSES: Record<Tone, { badge: string; dot: string }> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusBadgeComponent {
-  /** Code du statut : 'active', 'expiring', 'expired', 'inactive', 'NEW', 'IN_PROGRESS', 'published', 'draft'… */
-  @Input({ required: true }) status!: UserDisplayStatus | ContactStatus | PublicationStatus;
+  /** Code du statut : 'active', 'expired', 'NEW', 'IN_PROGRESS', 'published', 'completed', 'locked'… */
+  @Input({ required: true }) status!: AnyStatus;
 
   /** Classes calculées à chaque affichage (getter simple : pas besoin de signal ici). */
   protected get classes(): { badge: string; dot: string } {
