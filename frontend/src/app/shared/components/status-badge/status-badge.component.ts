@@ -15,7 +15,7 @@ const TONES: Record<UserDisplayStatus | ContactStatus, Tone> = {
   NEW: 'info',
   IN_PROGRESS: 'warning',
   ACCEPTED: 'success',
-  REJECTED: 'error',
+  REJECTED: 'neutral', // maquette « Admin · Demandes » : ○ Refusée (puce creuse, sans couleur)
 };
 
 /** Classes Tailwind par couleur : texte, fond et bordure du badge, puis couleur de la puce. */
@@ -32,7 +32,7 @@ const TONE_CLASSES: Record<Tone, { badge: string; dot: string }> = {
  * Badge de statut « pastille + libellé » (ex. ● Actif, ● Expiré, ○ Désactivé).
  * Composant PRÉSENTATIONNEL : il reçoit le code du statut (@Input) et en déduit la couleur ;
  * le libellé français vient du pipe statusLabel.
- * Utilisé par : liste des apprenants ; prévu pour la liste des demandes.
+ * Utilisé par : liste et formulaire des apprenants, liste et détail des demandes.
  */
 @Component({
   selector: 'app-status-badge',
