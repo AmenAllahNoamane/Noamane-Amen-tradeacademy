@@ -160,3 +160,48 @@ export const students = [
   { firstName: 'Salma', lastName: 'Trabelsi', email: 'apprenant2@tradeacademy.local', phone: '+216 20 000 002', levelNumber: 2 },
   { firstName: 'Karim', lastName: 'Gharbi', email: 'apprenant3@tradeacademy.local', phone: '+216 20 000 003', levelNumber: 3 },
 ];
+
+// ---------------------------------------------------------------------------
+// Données de démonstration pour les graphiques du tableau de bord admin (issue #45).
+// Toutes les adresses sont en demo.*@example.com (domaine réservé, fictif) : le seed les
+// retrouve par leur e-mail et ne les crée qu'une fois. Les comptes existants ne sont jamais modifiés.
+// Les dates sont RELATIVES au jour de la première exécution du seed :
+// - weeksAgo : âge de l'inscription en semaines (0 = cette semaine), pour la courbe sur 12 semaines ;
+// - expiresInDays : si présent, l'accès (6 mois) se termine dans ce nombre de jours (liste « accès qui expirent ») ;
+// - completedLessons : nombre de leçons terminées (dans l'ordre du catalogue accessible), pour la progression.
+// ---------------------------------------------------------------------------
+export const demoStudents = [
+  { firstName: 'Ines', lastName: 'Mansour', email: 'demo.ines.mansour@example.com', levelNumber: 1, weeksAgo: 11, completedLessons: 6 },
+  { firstName: 'Omar', lastName: 'Jaziri', email: 'demo.omar.jaziri@example.com', levelNumber: 2, weeksAgo: 10, completedLessons: 12 },
+  { firstName: 'Nour', lastName: 'Chebbi', email: 'demo.nour.chebbi@example.com', levelNumber: 1, weeksAgo: 9, completedLessons: 3 },
+  { firstName: 'Amine', lastName: 'Belhadj', email: 'demo.amine.belhadj@example.com', levelNumber: 3, weeksAgo: 9, completedLessons: 18 },
+  { firstName: 'Rania', lastName: 'Kefi', email: 'demo.rania.kefi@example.com', levelNumber: 2, weeksAgo: 7, completedLessons: 9 },
+  { firstName: 'Mehdi', lastName: 'Sassi', email: 'demo.mehdi.sassi@example.com', levelNumber: 1, weeksAgo: 6, completedLessons: 5 },
+  { firstName: 'Sana', lastName: 'Hamdi', email: 'demo.sana.hamdi@example.com', levelNumber: 1, weeksAgo: 5, completedLessons: 2 },
+  { firstName: 'Bilel', lastName: 'Riahi', email: 'demo.bilel.riahi@example.com', levelNumber: 2, weeksAgo: 4, completedLessons: 7 },
+  { firstName: 'Yosra', lastName: 'Ayari', email: 'demo.yosra.ayari@example.com', levelNumber: 3, weeksAgo: 3, completedLessons: 10 },
+  { firstName: 'Hamza', lastName: 'Toumi', email: 'demo.hamza.toumi@example.com', levelNumber: 1, weeksAgo: 2, completedLessons: 1 },
+  { firstName: 'Lina', lastName: 'Dridi', email: 'demo.lina.dridi@example.com', levelNumber: 2, weeksAgo: 1, completedLessons: 0 },
+  { firstName: 'Walid', lastName: 'Karray', email: 'demo.walid.karray@example.com', levelNumber: 1, weeksAgo: 1, completedLessons: 2 },
+  // Accès qui se terminent dans les 60 prochains jours (inscriptions plus anciennes, hors courbe).
+  { firstName: 'Mariem', lastName: 'Zouari', email: 'demo.mariem.zouari@example.com', levelNumber: 1, expiresInDays: 9, completedLessons: 8 },
+  { firstName: 'Fares', lastName: 'Ghanmi', email: 'demo.fares.ghanmi@example.com', levelNumber: 2, expiresInDays: 24, completedLessons: 14 },
+  { firstName: 'Asma', lastName: 'Bouzid', email: 'demo.asma.bouzid@example.com', levelNumber: 3, expiresInDays: 41, completedLessons: 20 },
+  { firstName: 'Skander', lastName: 'Labidi', email: 'demo.skander.labidi@example.com', levelNumber: 2, expiresInDays: 55, completedLessons: 4 },
+];
+
+// Demandes d'inscription fictives réparties sur 12 semaines, avec les 4 statuts.
+export const demoContactRequests = [
+  { fullName: 'Aziz Fourati', email: 'demo.request01@example.com', desiredLevel: 1, status: 'NEW', daysAgo: 1 },
+  { fullName: 'Molka Ben Amor', email: 'demo.request02@example.com', desiredLevel: 2, status: 'NEW', daysAgo: 3 },
+  { fullName: 'Khalil Mejri', email: 'demo.request03@example.com', desiredLevel: 3, status: 'NEW', daysAgo: 6 },
+  { fullName: 'Emna Gharsallah', email: 'demo.request04@example.com', desiredLevel: 1, status: 'IN_PROGRESS', daysAgo: 9 },
+  { fullName: 'Achraf Khelifi', email: 'demo.request05@example.com', desiredLevel: 2, status: 'IN_PROGRESS', daysAgo: 15 },
+  { fullName: 'Chaima Jendoubi', email: 'demo.request06@example.com', desiredLevel: 1, status: 'ACCEPTED', daysAgo: 22 },
+  { fullName: 'Youssef Haddad', email: 'demo.request07@example.com', desiredLevel: 2, status: 'ACCEPTED', daysAgo: 30 },
+  { fullName: 'Oumaima Sfaxi', email: 'demo.request08@example.com', desiredLevel: 3, status: 'ACCEPTED', daysAgo: 41 },
+  { fullName: 'Nizar Ouertani', email: 'demo.request09@example.com', desiredLevel: 1, status: 'REJECTED', daysAgo: 48 },
+  { fullName: 'Hiba Trabelsi', email: 'demo.request10@example.com', desiredLevel: 2, status: 'ACCEPTED', daysAgo: 57 },
+  { fullName: 'Rami Baccar', email: 'demo.request11@example.com', desiredLevel: 1, status: 'REJECTED', daysAgo: 66 },
+  { fullName: 'Sirine Maalej', email: 'demo.request12@example.com', desiredLevel: 2, status: 'ACCEPTED', daysAgo: 79 },
+];

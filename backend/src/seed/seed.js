@@ -6,8 +6,8 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { env } from '../config/env.js';
 import { connectDB, disconnectDB } from '../config/db.js';
-import { Level, User, Enrollment, Course, Module, Lesson } from '../models/index.js';
-import { levels, students } from './data.js';
+import { Level, User, Enrollment, Course, Module, Lesson, Progress, ContactRequest } from '../models/index.js';
+import { levels, students, demoStudents, demoContactRequests } from './data.js';
 import { ensureMediaDirs, resolveMediaPath, MEDIA_FOLDERS } from '../utils/mediaStorage.js';
 
 // Médias de démonstration libres de droits, versionnés dans backend/seed-media/.
@@ -16,6 +16,8 @@ const DEMO_MEDIA = [
   { kind: 'video', label: 'vidéo', fileName: 'demo.mp4', field: 'videoPath', extension: 'mp4' },
   { kind: 'pdf', label: 'PDF', fileName: 'demo.pdf', field: 'pdfPath', extension: 'pdf' },
 ];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Compteurs « créé / déjà présent » par collection, pour le résumé final.
 const summary = {};
@@ -131,6 +133,101 @@ async function seedStudents(levelsByNumber) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Démonstration du tableau de bord admin (graphiques) : apprenants demo.*@example.com,
+// inscriptions antidatées, demandes de contact et leçons terminées.
+// Idempotent : chaque document est cherché par sa clé (e-mail, apprenant, couple apprenant/leçon)
+// et créé seulement s'il manque. Les dates ne sont fixées QU'À LA CRÉATION : une 2e exécution ne change rien.
+// ---------------------------------------------------------------------------
+
+// Date située « days » jours avant (ou après si négatif) maintenant.
+function daysFromNow(days) {
+  return new Date(Date.now() + days * DAY_MS);
+}
+
+// Les timestamps Mongoose fixent createdAt à « maintenant » et le rendent IMMUABLE : un updateOne()
+// Mongoose ignorerait la nouvelle valeur. On passe donc par le driver MongoDB natif (Model.collection)
+// pour antidater le document juste après sa création.
+async function backdate(Model, id, date) {
+  await Model.collection.updateOne({ _id: id }, { $set: { createdAt: date, updatedAt: date } });
+}
+
+// Leçons accessibles pour un niveau (accès cumulatif), dans l'ordre du catalogue :
+// niveau, formation, module, leçon. Sert à marquer les « n premières leçons » comme terminées.
+async function lessonsUpToLevel(levelsByNumber, levelNumber) {
+  const lessons = [];
+  for (const number of [1, 2, 3].filter((n) => n <= levelNumber)) {
+    const courses = await Course.find({ level: levelsByNumber[number]._id, isPublished: true }).sort({ createdAt: 1 });
+    for (const course of courses) {
+      const modules = await Module.find({ course: course._id }).sort({ order: 1 });
+      for (const mod of modules) {
+        lessons.push(...(await Lesson.find({ module: mod._id }).sort({ order: 1 })));
+      }
+    }
+  }
+  return lessons;
+}
+
+async function seedDemoStudents(levelsByNumber) {
+  const passwordHash = await User.hashPassword(env.seedStudentPassword);
+  const lessonsCache = {};
+
+  for (const { levelNumber, weeksAgo, expiresInDays, completedLessons, ...fields } of demoStudents) {
+    const durationMonths = 6;
+    // Début de l'accès : il y a « weeksAgo » semaines, ou bien calculé pour finir dans « expiresInDays » jours.
+    let startDate;
+    if (expiresInDays !== undefined) {
+      startDate = daysFromNow(expiresInDays);
+      startDate.setMonth(startDate.getMonth() - durationMonths);
+    } else {
+      startDate = daysFromNow(-(weeksAgo * 7 + 1));
+    }
+
+    const existing = await User.findOne({ email: fields.email });
+    const student = await findOrCreate(User, { email: fields.email }, {
+      ...fields,
+      phone: '+216 20 000 100',
+      passwordHash,
+      role: 'STUDENT',
+    });
+    if (!existing) await backdate(User, student._id, startDate);
+
+    const hadEnrollment = await Enrollment.exists({ user: student._id });
+    const enrollment = await findOrCreate(
+      Enrollment,
+      { user: student._id },
+      { level: levelsByNumber[levelNumber]._id, startDate, durationMonths },
+    );
+    if (!hadEnrollment) await backdate(Enrollment, enrollment._id, startDate);
+
+    // Leçons terminées : les n premières leçons accessibles.
+    lessonsCache[levelNumber] ??= await lessonsUpToLevel(levelsByNumber, levelNumber);
+    for (const lesson of lessonsCache[levelNumber].slice(0, completedLessons)) {
+      const completedAt = daysFromNow(-1);
+      await findOrCreate(
+        Progress,
+        { user: student._id, lesson: lesson._id },
+        { completed: true, completedAt, lastViewedAt: completedAt },
+      );
+    }
+  }
+}
+
+async function seedDemoContactRequests() {
+  for (const { daysAgo, ...fields } of demoContactRequests) {
+    const createdAt = daysFromNow(-daysAgo);
+    const existing = await ContactRequest.findOne({ email: fields.email });
+    const request = await findOrCreate(ContactRequest, { email: fields.email }, {
+      ...fields,
+      phone: '+21620000200',
+      message: 'Demande de démonstration générée par le seed.',
+      // Une demande traitée a une date de traitement (quelques jours après sa réception).
+      handledAt: fields.status === 'NEW' ? null : daysFromNow(-Math.max(daysAgo - 2, 0)),
+    });
+    if (!existing) await backdate(ContactRequest, request._id, createdAt);
+  }
+}
+
 async function run() {
   try {
     await connectDB();
@@ -138,6 +235,8 @@ async function run() {
     const { levelsByNumber, firstLessons } = await seedCatalog();
     await seedStudents(levelsByNumber);
     await seedMedia(firstLessons);
+    await seedDemoStudents(levelsByNumber);
+    await seedDemoContactRequests();
 
     console.log('[seed] Résumé :');
     console.table(summary);
