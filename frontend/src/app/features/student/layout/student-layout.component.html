@@ -1,27 +1,92 @@
-<header class="border-b border-border-subtle bg-bg-sunken">
-  <div class="flex h-header items-center gap-8 px-11 mobile:h-header-m mobile:px-4">
-    <a routerLink="/tableau-de-bord" class="font-display text-title-md">TradeAcademy</a>
+<div class="flex min-h-screen mobile:flex-col">
+  <!-- Barre latérale (maquette « Apprenant · Tableau de bord ») ; au-dessus du contenu sur mobile -->
+  <aside
+    class="sticky top-0 flex h-screen w-sidebar shrink-0 flex-col border-r border-border-subtle bg-bg-sunken px-4 py-7
+      mobile:static mobile:h-auto mobile:w-full mobile:border-b mobile:border-r-0 mobile:py-4"
+  >
+    <a routerLink="/tableau-de-bord" class="flex items-center gap-3 px-3 font-display text-title-md" aria-label="TradeAcademy, tableau de bord">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="3" y="11" width="3" height="10" rx="0.5" opacity="0.5" />
+        <rect x="10" y="7" width="3" height="14" rx="0.5" opacity="0.75" />
+        <rect x="17" y="3" width="3" height="18" rx="0.5" />
+      </svg>
+      TradeAcademy
+    </a>
 
-    <nav aria-label="Navigation de l'espace apprenant" class="flex flex-1 gap-1">
+    <p class="eyebrow mt-10 px-3 mobile:mt-5">Espace apprenant</p>
+
+    <nav aria-label="Navigation de l'espace apprenant" class="mt-4 flex flex-col gap-1 mobile:flex-row mobile:flex-wrap">
       @for (link of links; track link.path) {
         <a
           [routerLink]="link.path"
-          routerLinkActive="bg-accent-tint text-text"
+          routerLinkActive="bg-surface-raised !text-text"
           ariaCurrentWhenActive="page"
-          class="inline-flex h-touch items-center rounded-md px-3 text-body-sm font-medium text-text-muted transition-colors duration-fast hover:text-text"
+          class="flex h-touch items-center gap-3 rounded-md px-3 text-body font-medium text-text-muted transition-colors duration-fast hover:text-text"
         >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path [attr.d]="link.icon" />
+          </svg>
           {{ link.label }}
         </a>
       }
+
+      <!-- « Reprendre la leçon » : seulement si la dernière leçon consultée est connue (GET /progress) -->
+      @if (courseStore.lastLesson(); as last) {
+        <a
+          [routerLink]="['/lessons', last._id]"
+          class="flex h-touch items-center gap-3 rounded-md px-3 text-body font-medium text-text-muted transition-colors duration-fast hover:text-text"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7 5v14l11-7L7 5Z" />
+          </svg>
+          Reprendre la leçon
+        </a>
+      }
+
+      <a
+        routerLink="/"
+        class="flex h-touch items-center gap-3 rounded-md px-3 text-body font-medium text-text-muted transition-colors duration-fast hover:text-text"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
+        </svg>
+        Voir le site
+      </a>
     </nav>
 
+    <!-- Apprenant connecté (nom + niveau) et déconnexion, en bas de la barre -->
     @if (authStore.user(); as user) {
-      <span class="text-body-sm text-text-muted mobile:hidden">{{ user.firstName }} {{ user.lastName }}</span>
+      <div class="mt-auto flex items-center gap-3 border-t border-border-subtle px-2 pt-5 mobile:mt-4 mobile:pt-4">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-strong bg-avatar font-mono text-caption text-text-muted" aria-hidden="true">
+          {{ initials() }}
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-body-sm font-semibold">{{ user.firstName }} {{ user.lastName }}</p>
+          <p class="text-caption text-text-muted">
+            @if (authStore.enrollment(); as enrollment) {
+              Niveau {{ enrollment.level | levelLabel }}
+            } @else {
+              {{ authStore.isAdmin() ? 'Administrateur' : 'Aucune inscription' }}
+            }
+          </p>
+        </div>
+        <button
+          type="button"
+          class="flex h-touch w-touch items-center justify-center rounded-md text-text-muted transition-colors duration-fast hover:text-text"
+          aria-label="Se déconnecter"
+          title="Se déconnecter"
+          (click)="authStore.logout()"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" />
+          </svg>
+        </button>
+      </div>
     }
-    <button type="button" class="btn-secondary h-btn-sm px-4" (click)="authStore.logout()">Se déconnecter</button>
-  </div>
-</header>
+  </aside>
 
-<main class="px-11 pb-20 pt-8 mobile:px-4 mobile:pb-16 mobile:pt-6">
-  <router-outlet />
-</main>
+  <main class="min-w-0 flex-1 px-11 pb-20 pt-8 mobile:px-4 mobile:pb-16 mobile:pt-6">
+    <router-outlet />
+  </main>
+</div>
