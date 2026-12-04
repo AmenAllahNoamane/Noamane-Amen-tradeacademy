@@ -1,0 +1,19 @@
+# Fichiers exclus du contexte de build Docker (image plus légère, aucun secret copié).
+node_modules
+npm-debug.log*
+*.log
+dist
+coverage
+.angular
+# Variables d'environnement réelles : jamais dans l'image (fournies par docker-compose via env_file).
+.env
+.env.*
+# Médias réellement importés en local : jamais dans l'image.
+# (seed-media/ n'est PAS exclu : ce sont les médias de démonstration utilisés par le seed.)
+media
+uploads
+.git
+.gitignore
+.gitattributes
+Dockerfile
+.dockerignore
