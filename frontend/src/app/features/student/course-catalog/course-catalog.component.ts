@@ -97,8 +97,8 @@ export class CourseCatalogComponent {
     this.router.navigate(['/courses', courseId]);
   }
 
-  /** @Output requestAccess → formulaire de demande de la page d'accueil (#inscription). */
+  /** @Output requestAccess → formulaire de demande de la page d'accueil (section #demande). */
   protected requestAccess(): void {
-    this.router.navigate(['/'], { fragment: 'inscription' });
+    this.router.navigate(['/'], { fragment: 'demande' });
   }
 }

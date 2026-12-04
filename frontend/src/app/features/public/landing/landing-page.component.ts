@@ -11,6 +11,8 @@ import {
   signal,
 } from '@angular/core';
 
+import { ActivatedRoute } from '@angular/router';
+
 import { Level, LevelNumber } from '../../../core/models';
 import { LevelService } from '../../../core/services/level.service';
 import { hasFinePointer, prefersReducedMotion } from '../../../shared/utils/motion.util';
@@ -110,6 +112,7 @@ import { TrainerComponent } from './sections/trainer.component';
 export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly levelService = inject(LevelService);
   private readonly zone = inject(NgZone);
+  private readonly route = inject(ActivatedRoute);
 
   @ViewChild('root', { static: true }) private root!: ElementRef<HTMLElement>;
   @ViewChild('halo', { static: true }) private halo!: ElementRef<HTMLElement>;
@@ -135,6 +138,8 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   /** matchMedia GSAP (épinglage ordinateur / version mobile), annulé dans ngOnDestroy. */
   private sceneScroll: gsap.MatchMedia | null = null;
   private readonly cleanups: (() => void)[] = [];
+  /** Le fragment de l'URL (/#demande) n'est traité qu'une fois, à l'arrivée sur la page. */
+  private fragmentHandled = false;
 
   ngOnInit(): void {
     this.loadLevels();
@@ -180,11 +185,13 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         this.levels.set([...levels].sort((a, b) => a.number - b.number));
         this.loading.set(false);
         this.startScrollAnimations();
+        this.scrollToFragmentWithoutGsap();
       },
       error: () => {
         this.error.set(true);
         this.loading.set(false);
         this.startScrollAnimations();
+        this.scrollToFragmentWithoutGsap();
       },
     });
   }
@@ -209,8 +216,28 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
         if (this.destroyed) return;
         this.gsapContext?.add(() => initScrollAnimations(modules, this.root.nativeElement));
         modules.ScrollTrigger.refresh();
+        this.scrollToFragment(); // la hauteur de la page est maintenant définitive
       }),
     );
+  }
+
+  /**
+   * Arrivée avec un fragment (/#demande depuis la connexion ou l'espace apprenant).
+   * Le routeur (anchorScrolling) défile dès l'affichage, mais la page change ensuite de hauteur :
+   * tarifs chargés, épinglage du hero par GSAP (+150 % d'écran). On recommence donc le défilement
+   * une fois la mise en page définitive, sinon on s'arrêterait au mauvais endroit.
+   */
+  private scrollToFragment(): void {
+    const fragment = this.route.snapshot.fragment;
+    if (this.fragmentHandled || !fragment) return;
+    this.fragmentHandled = true;
+    scrollToSection(fragment);
+  }
+
+  /** Sans GSAP (animations réduites ou chargement impossible) : seuls les tarifs changent la hauteur. */
+  private scrollToFragmentWithoutGsap(): void {
+    if (!prefersReducedMotion()) return; // avec GSAP, startScrollAnimations() s'en charge
+    requestAnimationFrame(() => this.scrollToFragment());
   }
 
   /** Halo qui suit la souris : position mise à jour hors zone Angular, uniquement en transform. */

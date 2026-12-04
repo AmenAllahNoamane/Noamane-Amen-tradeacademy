@@ -334,6 +334,8 @@
 
   .nx-section {
     position: relative;
+    /* scrollIntoView() s'arrête sous le header fixe (même marge que ViewportScroller.setOffset) */
+    scroll-margin-top: 96px;
     padding-block: clamp(96px, 12vw, 160px);
   }
 
@@ -543,8 +545,13 @@
   }
 
   @media (max-width: 900px) {
+    .nx-section {
+      scroll-margin-top: 80px;
+    }
+
     .nx-container {
       padding-inline: 20px;
     }
   }
 }
+

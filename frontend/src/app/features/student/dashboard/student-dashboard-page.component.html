@@ -135,7 +135,7 @@
           </p>
           @if (info.nextLevel && counts().locked > 0 && !isExpired()) {
             <p class="mt-auto pt-4 text-caption text-text-muted">
-              <a routerLink="/" fragment="inscription" class="font-semibold text-text underline underline-offset-4 hover:text-accent-light">
+              <a routerLink="/" fragment="demande" class="font-semibold text-text underline underline-offset-4 hover:text-accent-light">
                 Passer au niveau {{ info.nextLevel | levelLabel }}
               </a>
               pour débloquer {{ counts().locked }} {{ counts().locked > 1 ? 'formations' : 'formation' }}.
