@@ -1,5 +1,5 @@
 /**
- * Configuration Tailwind CSS 3 — reprise fidèle de docs/design-tokens.md (direction « Platine »).
+ * Configuration Tailwind CSS 3 — reprise fidèle de docs/design-tokens.md (direction « Nocturne »).
  * C'est le SEUL fichier qui contient des couleurs en dur : les composants utilisent les classes générées
  * (ex. bg-surface, text-text-muted, border-border-subtle, rounded-md, shadow-modal, duration-fast).
  *
@@ -15,80 +15,84 @@ module.exports = {
     extend: {
       // ---------- 1. Couleurs ----------
       colors: {
-        // Fonds & surfaces
+        // Fonds & surfaces : noir bleuté profond, surfaces étagées (le contraste vient de la lumière)
         bg: {
-          DEFAULT: '#0A0B0C', // bg : fond principal
-          sunken: '#0E0F11', // bg-sunken : barre latérale, en-têtes de tableau, lecture seule
+          DEFAULT: '#07080B', // bg : fond principal
+          sunken: '#0B0D12', // bg-sunken : barre latérale, en-têtes de tableau, section formulaire
         },
         surface: {
-          DEFAULT: '#131416', // cartes, panneaux, tableaux
-          raised: '#18191C', // survol de surface
-          menu: '#191A1D', // menus déroulants
-          toast: '#1C1D20', // toasts
+          DEFAULT: '#10131A', // cartes, panneaux, tableaux
+          raised: '#161A23', // survol de surface
+          menu: '#171B25', // menus déroulants
+          toast: '#1A1F2A', // toasts
         },
-        avatar: '#1B1D20',
-        overlay: 'rgba(5, 5, 6, 0.74)', // fond des modales (avec backdrop-blur-overlay)
-        glass: 'rgba(8, 8, 9, 0.78)', // header fixe au défilement (avec backdrop-blur-glass)
+        avatar: '#1A1F2B',
+        overlay: 'rgba(4, 5, 8, 0.74)', // fond des modales (avec backdrop-blur-overlay)
+        glass: 'rgba(7, 8, 11, 0.72)', // header fixe au défilement (avec backdrop-blur-glass)
 
-        // Bordures
+        // Bordures : traits teintés d'indigo, très discrets
         border: {
-          strong: 'rgba(201, 206, 214, 0.24)',
-          subtle: 'rgba(236, 238, 241, 0.09)',
-          input: 'rgba(236, 238, 241, 0.20)',
-          'input-hover': 'rgba(236, 238, 241, 0.36)',
+          strong: 'rgba(160, 170, 255, 0.24)',
+          subtle: 'rgba(160, 170, 255, 0.09)',
+          input: 'rgba(160, 170, 255, 0.20)',
+          'input-hover': 'rgba(160, 170, 255, 0.40)',
         },
 
         // Texte
         text: {
-          DEFAULT: '#F1F2F4', // texte principal
-          muted: '#A3A7AD', // texte secondaire
-          placeholder: '#80848A',
-          'on-accent': '#0A0B0C', // texte sur bouton platine
+          DEFAULT: '#EEF1F6', // texte principal
+          muted: '#9AA3B2', // texte secondaire
+          faint: '#7A8394', // mentions légales, compteurs, aide
+          placeholder: '#7A8394',
+          'on-accent': '#07080B', // texte sur bouton indigo
         },
 
-        // Accent platine
+        // Accent indigo (une seule couleur d'accent) + cyan réservé aux dégradés et aux données
         accent: {
-          DEFAULT: '#C9CED6',
-          light: '#EEF0F3',
-          tint: 'rgba(201, 206, 214, 0.07)', // fond d'élément sélectionné (0.07 à 0.10)
-          'tint-strong': 'rgba(201, 206, 214, 0.10)',
+          DEFAULT: '#8B9CFF',
+          light: '#B9C3FF', // survol, italiques des titres, éléments « en cours »
+          tint: 'rgba(139, 156, 255, 0.10)', // fond d'élément sélectionné
+          'tint-strong': 'rgba(139, 156, 255, 0.16)',
+          glow: 'rgba(139, 156, 255, 0.35)', // lueurs (box-shadow, drop-shadow)
         },
+        cyan: '#6FE3FF',
 
         // États : couleur du texte (DEFAULT), fond de badge/alerte (bg) et bordure (border)
         success: {
-          DEFAULT: '#A9D3B6',
-          bg: 'rgba(169, 211, 182, 0.07)',
-          border: 'rgba(169, 211, 182, 0.30)',
+          DEFAULT: '#5BE3A6',
+          bg: 'rgba(91, 227, 166, 0.08)',
+          border: 'rgba(91, 227, 166, 0.32)',
         },
         error: {
-          DEFAULT: '#EBA79E',
-          bg: 'rgba(235, 167, 158, 0.07)',
-          border: 'rgba(235, 167, 158, 0.45)',
+          DEFAULT: '#FF9AA3',
+          bg: 'rgba(255, 154, 163, 0.07)',
+          border: 'rgba(255, 154, 163, 0.40)',
         },
         warning: {
-          DEFAULT: '#E6C27F',
-          bg: 'rgba(230, 194, 127, 0.07)',
-          border: 'rgba(230, 194, 127, 0.32)',
+          DEFAULT: '#F5C97A',
+          bg: 'rgba(245, 201, 122, 0.07)',
+          border: 'rgba(245, 201, 122, 0.32)',
         },
         info: {
-          DEFAULT: '#AFC1D6',
-          bg: 'rgba(175, 193, 214, 0.07)',
-          border: 'rgba(175, 193, 214, 0.32)',
+          DEFAULT: '#8FD8FF',
+          bg: 'rgba(143, 216, 255, 0.07)',
+          border: 'rgba(143, 216, 255, 0.32)',
         },
         market: {
-          down: '#E3A49C',
-          'down-bg': 'rgba(227, 164, 156, 0.10)',
-          up: '#C9CED6',
-          'up-bg': 'rgba(201, 206, 214, 0.10)',
+          down: '#FF7A85',
+          'down-bg': 'rgba(255, 122, 133, 0.10)',
+          up: '#5BE3A6',
+          'up-bg': 'rgba(91, 227, 166, 0.10)',
         },
       },
 
       // ---------- 2. Typographie ----------
       // Polices chargées depuis Google Fonts dans src/index.html.
       fontFamily: {
-        display: ['"Instrument Serif"', 'Georgia', 'serif'], // titres
-        body: ['Manrope', 'system-ui', 'sans-serif'], // texte & UI
-        sans: ['Manrope', 'system-ui', 'sans-serif'], // police par défaut de Tailwind = Manrope
+        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'], // titres
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'], // mots en italique dans les titres (<em>)
+        body: ['Inter', 'system-ui', 'sans-serif'], // texte & UI
+        sans: ['Inter', 'system-ui', 'sans-serif'], // police par défaut de Tailwind = Inter
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'], // chiffres, prix, étiquettes
       },
       // Tailles : [taille, { interligne, espacement des lettres }].
@@ -131,14 +135,15 @@ module.exports = {
       },
 
       // ---------- 3. Arrondis ----------
-      // rounded-full (9999px) de Tailwind sert pour radius-full (avatars, puces, boutons de lecture).
+      // Formes douces ; rounded-full (9999px) de Tailwind sert pour les boutons, avatars et puces.
       borderRadius: {
-        xs: '2px', // boutons, étiquettes de niveau, tags
-        sm: '4px', // cartes landing, squelettes, barres
-        md: '6px', // cartes app, champs, alertes, tableaux, menus
-        lg: '10px', // modales, lecteur vidéo, sommaire
-        pill: '13px', // badges
-        chip: '20px', // chips de filtre
+        xs: '6px', // étiquettes de niveau, tags
+        sm: '10px', // squelettes, petites cartes
+        md: '12px', // champs, alertes, menus, cartes de l'application
+        lg: '16px', // cartes de la landing, modales, lecteur vidéo
+        xl: '24px', // grands panneaux
+        pill: '999px', // badges
+        chip: '999px', // chips de filtre
       },
 
       // ---------- 4. Espacements & mise en page ----------
@@ -178,19 +183,20 @@ module.exports = {
 
       // ---------- 5. Ombres & effets ----------
       boxShadow: {
-        'btn-hover': '0 10px 28px -12px rgba(238, 240, 243, 0.6)',
-        'card-hover': '0 24px 50px -30px #000',
-        featured: '0 40px 80px -40px rgba(0, 0, 0, 0.9)',
+        'btn-hover': '0 12px 32px -12px rgba(139, 156, 255, 0.6)', // lueur indigo sous le bouton
+        'card-hover': '0 30px 60px -30px rgba(0, 0, 0, 0.9)',
+        featured: '0 40px 120px -50px rgba(139, 156, 255, 0.45)', // offre mise en avant
+        glow: '0 0 40px -8px rgba(139, 156, 255, 0.35)', // halo lumineux discret
         menu: '0 24px 60px -20px #000',
         toast: '0 20px 50px -20px #000',
         modal: '0 40px 100px -30px #000',
-        'ring-input': '0 0 0 3px rgba(201, 206, 214, 0.20)',
-        'ring-input-error': '0 0 0 3px rgba(235, 167, 158, 0.20)',
-        'play-halo': '0 0 0 10px rgba(201, 206, 214, 0.12)',
+        'ring-input': '0 0 0 4px rgba(139, 156, 255, 0.18)',
+        'ring-input-error': '0 0 0 4px rgba(255, 154, 163, 0.18)',
+        'play-halo': '0 0 0 10px rgba(139, 156, 255, 0.14)',
       },
       backdropBlur: {
         overlay: '6px', // fond des modales
-        glass: '14px', // header fixe
+        glass: '16px', // header fixe
       },
       outlineOffset: {
         focus: '3px',
@@ -198,6 +204,7 @@ module.exports = {
 
       // ---------- 6. Animations ----------
       transitionTimingFunction: {
+        premium: 'cubic-bezier(0.22, 1, 0.36, 1)', // courbe principale (cartes, boutons, sections)
         'out-expo': 'cubic-bezier(0.16, 1, 0.3, 1)', // apparitions, modales
         standard: 'cubic-bezier(0.2, 0.8, 0.2, 1)', // survols, boutons, cartes
         pop: 'cubic-bezier(0.2, 1.4, 0.4, 1)', // icônes de succès
