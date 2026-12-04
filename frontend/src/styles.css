@@ -113,35 +113,35 @@
 /* =====================================================================================
    Vitrine « Nocturne » (landing page, issue #13)
    Toutes les règles sont limitées à la classe .nx posée sur la racine de la landing :
-   elles ne touchent aucun autre écran. Les variables --nx-* sont les nouveaux tokens
-   (reportés dans tailwind.config.js et docs/design-tokens.md à l'étape « nouveaux tokens »).
+   elles ne touchent aucun autre écran. Les variables --nx-* sont lues dans tailwind.config.js
+   avec theme() : une seule source pour les couleurs (voir docs/design-tokens.md).
    Ces styles sont globaux car partagés par toutes les sections (composants enfants).
    ===================================================================================== */
 @layer components {
   .nx {
-    --nx-bg: #07080b;
-    --nx-sunken: #0b0d12;
-    --nx-surface: #10131a;
-    --nx-raised: #161a23;
-    --nx-line: rgba(160, 170, 255, 0.09);
-    --nx-line-strong: rgba(160, 170, 255, 0.24);
-    --nx-text: #eef1f6;
-    --nx-muted: #9aa3b2;
-    --nx-faint: #7a8394;
-    --nx-accent: #8b9cff;
-    --nx-accent-hi: #b9c3ff;
-    --nx-accent-tint: rgba(139, 156, 255, 0.1);
-    --nx-glow: rgba(139, 156, 255, 0.35);
-    --nx-cyan: #6fe3ff;
-    --nx-up: #5be3a6;
-    --nx-down: #ff7a85;
-    --nx-error: #ff9aa3;
-    --nx-font-display: 'Space Grotesk', system-ui, sans-serif;
-    --nx-font-serif: 'Instrument Serif', Georgia, serif;
-    --nx-font-body: 'Inter', system-ui, sans-serif;
-    --nx-font-mono: 'JetBrains Mono', ui-monospace, monospace;
-    --nx-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --nx-radius: 16px;
+    --nx-bg: theme('colors.bg.DEFAULT');
+    --nx-sunken: theme('colors.bg.sunken');
+    --nx-surface: theme('colors.surface.DEFAULT');
+    --nx-raised: theme('colors.surface.raised');
+    --nx-line: theme('colors.border.subtle');
+    --nx-line-strong: theme('colors.border.strong');
+    --nx-text: theme('colors.text.DEFAULT');
+    --nx-muted: theme('colors.text.muted');
+    --nx-faint: theme('colors.text.faint');
+    --nx-accent: theme('colors.accent.DEFAULT');
+    --nx-accent-hi: theme('colors.accent.light');
+    --nx-accent-tint: theme('colors.accent.tint');
+    --nx-glow: theme('colors.accent.glow');
+    --nx-cyan: theme('colors.cyan');
+    --nx-up: theme('colors.market.up');
+    --nx-down: theme('colors.market.down');
+    --nx-error: theme('colors.error.DEFAULT');
+    --nx-font-display: theme('fontFamily.display');
+    --nx-font-serif: theme('fontFamily.serif');
+    --nx-font-body: theme('fontFamily.body');
+    --nx-font-mono: theme('fontFamily.mono');
+    --nx-ease: theme('transitionTimingFunction.premium');
+    --nx-radius: theme('borderRadius.lg');
 
     position: relative;
     isolation: isolate;
