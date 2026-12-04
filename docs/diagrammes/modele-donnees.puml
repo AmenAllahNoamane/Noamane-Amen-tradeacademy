@@ -1,0 +1,75 @@
+@startuml modele-donnees
+' Modèle de données MongoDB de TradeAcademy (8 collections)
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F6F7FF
+  BorderColor #4B5BD6
+  HeaderBackgroundColor #E3E7FF
+  ArrowColor #333333
+}
+hide circle
+hide methods
+
+class User {
+  firstName, lastName : String
+  email : String <<unique>>
+  phone : String
+  passwordHash : String
+  role : ADMIN | STUDENT
+  isActive : Boolean
+  mustChangePassword : Boolean
+  deletedAt : Date
+  lastLessonViewed : ObjectId
+}
+class Level {
+  number : 1 | 2 | 3 <<unique>>
+  title, description : String
+  price, yearlyPrice : Number
+  features : String[]
+}
+class Enrollment {
+  startDate, endDate : Date
+  durationMonths : 6 | 12
+  renewals : Renewal[]
+}
+class Course {
+  title, description : String
+  isPublished : Boolean
+}
+class Module {
+  title : String
+  order : Number
+}
+class Lesson {
+  title, description : String
+  videoPath, pdfPath : String
+  durationSeconds : Number
+  order : Number
+}
+class Progress {
+  completed : Boolean
+  completedAt : Date
+  lastViewedAt : Date
+}
+class ContactRequest {
+  fullName, email, phone : String
+  desiredLevel : 1 | 2 | 3
+  message : String
+  status : NEW | IN_PROGRESS
+           | ACCEPTED | REJECTED
+  handledAt : Date
+}
+
+User "1" -- "0..*" Enrollment : inscriptions >
+Enrollment "0..*" -- "1" Level : niveau acquis >
+Course "0..*" -- "1" Level : rattachée à >
+Course "1" *-- "0..*" Module : contient >
+Module "1" *-- "0..*" Lesson : contient >
+User "1" -- "0..*" Progress : suit >
+Progress "0..*" -- "1" Lesson : porte sur >
+ContactRequest "0..*" -- "0..1" User : compte créé >
+@enduml
