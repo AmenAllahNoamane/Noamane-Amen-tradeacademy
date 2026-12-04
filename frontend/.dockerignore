@@ -1,0 +1,18 @@
+# Fichiers exclus du contexte de build Docker.
+# node_modules est réinstallé DANS l'image par npm ci (versions Linux des paquets).
+node_modules
+npm-debug.log*
+*.log
+dist
+.angular
+coverage
+.env
+.env.*
+media
+uploads
+.git
+.gitignore
+.vscode
+.idea
+Dockerfile
+.dockerignore
