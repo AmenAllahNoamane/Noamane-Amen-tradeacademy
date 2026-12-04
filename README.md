@@ -302,14 +302,3 @@ npm test -- --watch=false --browsers=ChromeHeadless
 
 **Infrastructure**
 - [MongoDB](https://www.mongodb.com) 7, [Node.js](https://nodejs.org) 20, [Nginx](https://nginx.org), [Docker](https://www.docker.com) et Docker Compose
-
-### Médias de démonstration
-
-Les médias de démonstration (`backend/seed-media/`) ont été **générés pour le projet**.
-Ils ne contiennent aucune vidéo, image ou donnée réelle du client et sont placés dans le domaine
-public (CC0 1.0). Détails et commandes de régénération : [`backend/seed-media/README.md`](backend/seed-media/README.md).
-
-| Fichier | Contenu | Origine |
-|---|---|---|
-| `demo.mp4` | Vidéo de 15 s « Lire un graphique » avec une courbe fictive animée | Générée avec [FFmpeg](https://ffmpeg.org) à partir de sources synthétiques |
-| `demo.pdf` | Fiche « Anatomie d'une bougie » | Générée par le script `generate-demo-pdf.js` du projet |
