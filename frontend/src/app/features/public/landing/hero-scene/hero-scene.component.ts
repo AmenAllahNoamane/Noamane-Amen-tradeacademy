@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Input,
   NgZone,
   OnDestroy,
   ViewChild,
@@ -11,10 +12,13 @@ import {
 } from '@angular/core';
 
 import { prefersReducedMotion } from '../../../../shared/utils/motion.util';
-import type { MarketScene, ScenePalette } from './market-scene';
+import type { MarketScene, ScenePalette, SceneSection } from './market-scene';
 
 /**
- * Arrière-plan 3D du hero (canvas décoratif, aria-hidden). Le texte du hero est en HTML par-dessus.
+ * Arrière-plan 3D de la landing (canvas décoratif, aria-hidden). Le texte est en HTML par-dessus.
+ * Deux modes d'affichage, choisis par la page :
+ *  - normal (mobile) : le canvas occupe la hauteur du hero et défile avec la page ;
+ *  - fixed (ordinateur) : le canvas reste fixe derrière toute la page (« décor » qui change par section).
  *
  * Cycle de vie :
  *  - ngAfterViewInit : chargement À LA DEMANDE de Three.js (import() dynamique → fichier JS séparé,
@@ -49,9 +53,19 @@ import type { MarketScene, ScenePalette } from './market-scene';
   styles: `
     :host {
       position: absolute;
-      inset: 0;
+      left: 0;
+      top: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100svh;
       overflow: hidden;
       display: block;
+      pointer-events: none;
+    }
+    :host(.fixed) {
+      position: fixed;
+      inset: 0;
+      height: auto;
     }
     .fallback {
       position: absolute;
@@ -80,6 +94,7 @@ import type { MarketScene, ScenePalette } from './market-scene';
       opacity: 1;
     }
   `,
+  host: { '[class.fixed]': 'fixed' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSceneComponent implements AfterViewInit, OnDestroy {
@@ -87,6 +102,9 @@ export class HeroSceneComponent implements AfterViewInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @ViewChild('canvas', { static: true }) private canvasRef!: ElementRef<HTMLCanvasElement>;
+
+  /** Vrai : canvas fixe derrière toute la page (ordinateur). Faux : limité au hero (mobile). */
+  @Input() fixed = false;
 
   /** Vrai quand la première image 3D est prête : le canvas apparaît en fondu. */
   readonly ready = signal(false);
@@ -134,9 +152,14 @@ export class HeroSceneComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Appelée par le hero pendant le défilement (0 = haut, 1 = hero quitté). */
-  setScroll(progress: number): void {
-    this.scene?.setScroll(progress);
+  /** Avancement de la plongée dans le hero (0 = haut, 1 = fin de la plongée), fourni par GSAP. */
+  setHeroProgress(progress: number): void {
+    this.scene?.setHeroProgress(progress);
+  }
+
+  /** Section visible : la caméra rejoint l'état de cette section (mode fixe uniquement). */
+  setSection(section: SceneSection): void {
+    this.scene?.setSection(section);
   }
 
   /** Impulsion lumineuse le long de la courbe (survol du bouton principal). */
