@@ -33,6 +33,46 @@
     @apply min-h-screen bg-bg font-body text-body text-text antialiased;
   }
 
+  /* Ambiance « Nocturne » des écrans de l'application : deux lueurs radiales très discrètes
+     et un grain léger, FIXES derrière le contenu (z-index -1). Les cartes, tableaux et champs
+     restent sur des fonds opaques : la lisibilité ne dépend jamais de ce décor. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(50vw 50vw at 100% 0%, rgba(139, 156, 255, 0.07), transparent 70%),
+      radial-gradient(40vw 40vw at 0% 100%, rgba(111, 227, 255, 0.04), transparent 70%);
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Titres en Space Grotesk : graisse 500 (plus dense que 400 aux grandes tailles) */
+  .font-display {
+    font-weight: 500;
+  }
+
+  /* Chiffres alignés partout où on affiche des nombres en mono */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Barres de défilement fines et sombres */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.border.strong') transparent;
+  }
+
   ::placeholder {
     color: theme('colors.text.placeholder');
   }
@@ -61,9 +101,31 @@
 }
 
 @layer components {
-  /* Sur-titre en petites capitales mono (« CONNEXION », fil d'Ariane…) */
+  /* Sur-titre : petit trait lumineux + capitales mono espacées (« CONNEXION », fil d'Ariane…) */
   .eyebrow {
-    @apply font-mono text-eyebrow uppercase text-text-muted;
+    @apply inline-flex items-center gap-3 font-mono text-eyebrow uppercase text-text-muted;
+  }
+
+  .eyebrow::before {
+    content: '';
+    width: 22px;
+    height: 1px;
+    flex: none;
+    background: linear-gradient(90deg, transparent, theme('colors.accent.DEFAULT'));
+  }
+
+  /* Mot mis en valeur dans un titre : serif italique + dégradé indigo → cyan (comme la landing).
+     Le dégradé est découpé sur le texte (background-clip: text). */
+  .title-em {
+    padding-right: 0.06em;
+    font-family: theme('fontFamily.serif');
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    background: linear-gradient(100deg, theme('colors.accent.light'), theme('colors.accent.DEFAULT') 45%, theme('colors.cyan'));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   /* Libellé de champ de formulaire */
@@ -71,10 +133,10 @@
     @apply mb-2 block text-label font-semibold text-text;
   }
 
-  /* Champ de saisie (hauteur 46px, bordure input, anneau au focus) */
+  /* Champ de saisie : fond sombre OPAQUE (contraste du texte garanti), anneau indigo au focus */
   .form-input {
-    @apply h-input w-full rounded-md border border-border-input bg-transparent px-4 text-body text-text
-      transition-colors duration-fast ease-standard
+    @apply h-input w-full rounded-md border border-border-input bg-bg-sunken px-4 text-body text-text
+      transition-[border-color,box-shadow] duration-fast ease-premium
       hover:border-border-input-hover focus:border-accent focus:shadow-ring-input focus:outline-none;
   }
 
@@ -87,32 +149,93 @@
     @apply mt-2 text-label font-semibold text-error;
   }
 
-  /* Bouton primaire platine */
+  /* Bouton primaire : pilule indigo en dégradé, lueur au survol, enfoncement au clic.
+     Texte #07080B sur indigo clair : contraste ≈ 8:1. */
   .btn-primary {
-    @apply inline-flex h-btn items-center justify-center gap-2 rounded-xs bg-accent px-6 font-body text-button
-      font-bold uppercase text-text-on-accent transition duration-fast ease-standard
-      hover:-translate-y-0.5 hover:bg-accent-light hover:shadow-btn-hover
+    @apply inline-flex h-btn items-center justify-center gap-2 rounded-full px-6 font-body text-body-sm font-semibold
+      text-text-on-accent transition duration-base ease-premium
+      hover:-translate-y-0.5 hover:shadow-btn-hover active:translate-y-0 active:scale-[0.98]
       disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none;
+    background-image: linear-gradient(120deg, theme('colors.accent.light'), theme('colors.accent.DEFAULT') 60%);
+    box-shadow: inset 0 0 0 1px rgba(185, 195, 255, 0.5);
   }
 
   /* Bouton secondaire (contour) */
   .btn-secondary {
-    @apply inline-flex h-btn items-center justify-center gap-2 rounded-xs border border-border-strong px-6
-      font-body text-button font-bold uppercase text-text transition duration-fast ease-standard
-      hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-btn items-center justify-center gap-2 rounded-full border border-border-strong bg-surface px-6
+      font-body text-body-sm font-semibold text-text transition duration-base ease-premium
+      hover:border-accent hover:bg-surface-raised active:scale-[0.98]
+      disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   /* Bouton d'action destructrice (désactiver, supprimer) : texte et bordure « error » */
   .btn-danger {
-    @apply inline-flex h-btn items-center justify-center gap-2 rounded-xs border border-error-border bg-error-bg px-6
-      font-body text-button font-bold uppercase text-error transition duration-fast ease-standard
-      hover:border-error disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-btn items-center justify-center gap-2 rounded-full border border-error-border bg-error-bg px-6
+      font-body text-body-sm font-semibold text-error transition duration-base ease-premium
+      hover:border-error active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Carte : surface OPAQUE légèrement dégradée (le texte garde son contraste), bord fin indigo. */
+  .card {
+    @apply relative rounded-lg border border-border-subtle;
+    background: linear-gradient(180deg, theme('colors.surface.raised'), theme('colors.surface.DEFAULT') 70%);
+  }
+
+  /* Carte interactive : bord plus visible, ombre et lueur qui suit la souris
+     (--mx / --my posées par la directive appTilt quand elle est présente). */
+  .card-hover {
+    @apply transition-[border-color,box-shadow,transform] duration-base ease-premium hover:border-border-strong hover:shadow-card-hover;
+  }
+
+  .card-hover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(139, 156, 255, 0.1), transparent 60%);
+    transition: opacity 0.4s;
+  }
+
+  .card-hover:hover::after {
+    opacity: 1;
+  }
+
+  /* Apparition en cascade des blocs d'une page (posée sur le <main> des layouts).
+     Fill « backwards » : aucune transformation ne reste après l'animation (les éléments
+     position: fixed des pages, comme les modales, ne sont donc pas décalés). */
+  .page-stagger > :not(router-outlet) > * {
+    animation: page-rise 0.7s theme('transitionTimingFunction.premium') backwards;
+  }
+
+  .page-stagger > :not(router-outlet) > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .page-stagger > :not(router-outlet) > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  .page-stagger > :not(router-outlet) > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  .page-stagger > :not(router-outlet) > :nth-child(n + 5) {
+    animation-delay: 240ms;
+  }
+
+  @keyframes page-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
   }
 }
 
 /* =====================================================================================
    Vitrine « Nocturne » (landing page, issue #13)
-   Toutes les règles sont limitées à la classe .nx posée sur la racine de la landing :
+   Toutes les règles .nx sont limitées à la classe .nx posée sur la racine de la landing :
    elles ne touchent aucun autre écran. Les variables --nx-* sont lues dans tailwind.config.js
    avec theme() : une seule source pour les couleurs (voir docs/design-tokens.md).
    Ces styles sont globaux car partagés par toutes les sections (composants enfants).
