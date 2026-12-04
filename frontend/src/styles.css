@@ -109,3 +109,292 @@
       hover:border-error disabled:cursor-not-allowed disabled:opacity-50;
   }
 }
+
+/* =====================================================================================
+   Vitrine « Nocturne » (landing page, issue #13)
+   Toutes les règles sont limitées à la classe .nx posée sur la racine de la landing :
+   elles ne touchent aucun autre écran. Les variables --nx-* sont les nouveaux tokens
+   (reportés dans tailwind.config.js et docs/design-tokens.md à l'étape « nouveaux tokens »).
+   Ces styles sont globaux car partagés par toutes les sections (composants enfants).
+   ===================================================================================== */
+@layer components {
+  .nx {
+    --nx-bg: #07080b;
+    --nx-sunken: #0b0d12;
+    --nx-surface: #10131a;
+    --nx-raised: #161a23;
+    --nx-line: rgba(160, 170, 255, 0.09);
+    --nx-line-strong: rgba(160, 170, 255, 0.24);
+    --nx-text: #eef1f6;
+    --nx-muted: #9aa3b2;
+    --nx-faint: #7a8394;
+    --nx-accent: #8b9cff;
+    --nx-accent-hi: #b9c3ff;
+    --nx-accent-tint: rgba(139, 156, 255, 0.1);
+    --nx-glow: rgba(139, 156, 255, 0.35);
+    --nx-cyan: #6fe3ff;
+    --nx-up: #5be3a6;
+    --nx-down: #ff7a85;
+    --nx-error: #ff9aa3;
+    --nx-font-display: 'Space Grotesk', system-ui, sans-serif;
+    --nx-font-serif: 'Instrument Serif', Georgia, serif;
+    --nx-font-body: 'Inter', system-ui, sans-serif;
+    --nx-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --nx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --nx-radius: 16px;
+
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    min-height: 100vh;
+    background: var(--nx-bg);
+    color: var(--nx-text);
+    font-family: var(--nx-font-body);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* Grain très léger sur toute la page (bruit SVG, opacité 4 %) */
+  .nx::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .nx :focus-visible {
+    outline: 2px solid var(--nx-accent);
+    outline-offset: 3px;
+  }
+
+  .nx ::selection {
+    background: var(--nx-accent);
+    color: var(--nx-bg);
+  }
+
+  .nx-container {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: 32px;
+  }
+
+  .nx-section {
+    position: relative;
+    padding-block: clamp(96px, 12vw, 160px);
+  }
+
+  /* Sur-titre : petit trait lumineux + capitales mono espacées */
+  .nx-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--nx-font-mono);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--nx-muted);
+  }
+
+  .nx-eyebrow::before {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--nx-accent));
+  }
+
+  .nx-h2 {
+    margin-top: 20px;
+    max-width: 16ch;
+    font-family: var(--nx-font-display);
+    font-weight: 500;
+    font-size: clamp(2.5rem, 5.2vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  /* Mot mis en valeur : serif italique avec dégradé « aurore » */
+  .nx-h2 em,
+  .nx-hero-title em {
+    font-family: var(--nx-font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  /* Le dégradé est posé sur le em ET sur chaque mot découpé (un inline-block ne
+     reçoit pas le « background-clip: text » de son parent). */
+  .nx-h2 em,
+  .nx-hero-title em,
+  .nx-h2 em .nx-word-inner,
+  .nx-hero-title em .nx-word-inner {
+    padding-right: 0.06em;
+    background: linear-gradient(100deg, var(--nx-accent-hi), var(--nx-accent) 45%, var(--nx-cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .nx-lead {
+    max-width: 60ch;
+    margin-top: 20px;
+    font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+    line-height: 1.6;
+    color: var(--nx-muted);
+  }
+
+  /* Masques des mots animés (titres découpés par landing-animations.ts) */
+  .nx-word {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    /* marge intérieure pour ne pas couper les jambages (g, p) et la pente des italiques */
+    padding: 0 0.1em 0.16em 0;
+    margin: 0 -0.1em -0.16em 0;
+  }
+
+  .nx-word-inner {
+    display: inline-block;
+    will-change: transform;
+  }
+
+  /* ---------- Boutons ---------- */
+  .nx-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 26px;
+    border-radius: 999px;
+    font-family: var(--nx-font-body);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.35s var(--nx-ease), box-shadow 0.35s var(--nx-ease), background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+
+  .nx-btn:active {
+    transform: scale(0.98);
+  }
+
+  .nx-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .nx-btn--primary {
+    color: #07080b;
+    background: linear-gradient(120deg, var(--nx-accent-hi), var(--nx-accent) 55%, #7f8cf5);
+    box-shadow: 0 0 0 1px rgba(185, 195, 255, 0.5) inset, 0 10px 40px -12px var(--nx-glow);
+  }
+
+  .nx-btn--primary:hover:not(:disabled) {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6) inset, 0 16px 50px -10px rgba(139, 156, 255, 0.7);
+  }
+
+  .nx-btn--ghost {
+    color: var(--nx-text);
+    border: 1px solid var(--nx-line-strong);
+    background: rgba(16, 19, 26, 0.5);
+    backdrop-filter: blur(10px);
+  }
+
+  .nx-btn--ghost:hover {
+    border-color: var(--nx-accent);
+    background: var(--nx-accent-tint);
+  }
+
+  .nx-btn .nx-arrow {
+    transition: transform 0.35s var(--nx-ease);
+  }
+
+  .nx-btn:hover .nx-arrow {
+    transform: translateX(4px);
+  }
+
+  /* ---------- Carte lumineuse : la lueur suit la souris (--mx/--my posées par TiltDirective) ---------- */
+  .nx-card {
+    position: relative;
+    border: 1px solid var(--nx-line);
+    border-radius: var(--nx-radius);
+    background: linear-gradient(180deg, rgba(22, 26, 35, 0.9), rgba(13, 15, 21, 0.9));
+    transition: border-color 0.3s, transform 0.5s var(--nx-ease);
+  }
+
+  .nx-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(139, 156, 255, 0.14), transparent 60%);
+    transition: opacity 0.4s;
+  }
+
+  .nx-card:hover {
+    border-color: var(--nx-line-strong);
+  }
+
+  .nx-card:hover::after {
+    opacity: 1;
+  }
+
+  /* Lueur radiale discrète derrière une section (fond normal du site, sous la scène 3D) */
+  .nx-glow {
+    position: absolute;
+    z-index: -1;
+    width: 60vw;
+    max-width: 820px;
+    aspect-ratio: 1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(139, 156, 255, 0.1), transparent);
+  }
+
+  .nx-glow--left {
+    left: -18%;
+    top: 5%;
+  }
+
+  .nx-glow--right {
+    right: -18%;
+    top: 20%;
+  }
+
+  .nx-skeleton {
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--nx-surface) 25%, var(--nx-raised) 50%, var(--nx-surface) 75%);
+    background-size: 200% 100%;
+    animation: nx-skeleton 1.4s linear infinite;
+  }
+
+  @keyframes nx-skeleton {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  .nx-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 900px) {
+    .nx-container {
+      padding-inline: 20px;
+    }
+  }
+}
