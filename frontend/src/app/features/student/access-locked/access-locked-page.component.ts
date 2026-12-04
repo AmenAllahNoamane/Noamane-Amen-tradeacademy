@@ -10,7 +10,7 @@ type LockReason = 'expired' | 'none' | 'level';
   imports: [RouterLink],
   template: `
     <p class="eyebrow">Accès verrouillé</p>
-    <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Contenu non disponible</h1>
+    <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Contenu <em class="title-em">non disponible</em></h1>
     <p class="mt-4 max-w-xl rounded-md border border-warning-border bg-warning-bg px-4 py-3 text-warning" role="alert">
       @switch (reason) {
         @case ('expired') {

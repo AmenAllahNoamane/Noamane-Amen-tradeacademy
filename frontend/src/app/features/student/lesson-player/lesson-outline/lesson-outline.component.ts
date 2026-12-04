@@ -15,7 +15,7 @@ import { ModuleAccordionComponent } from '../../course-detail/module-accordion/m
   selector: 'app-lesson-outline',
   imports: [ProgressBarComponent, ModuleAccordionComponent],
   template: `
-    <section class="overflow-hidden rounded-lg border border-border-subtle bg-surface" aria-label="Sommaire de la formation">
+    <section class="overflow-hidden card" aria-label="Sommaire de la formation">
       <div class="border-b border-border-subtle p-card mobile:p-card-m">
         <p class="eyebrow">Sommaire</p>
         <h2 class="mt-2 font-display text-title-md mobile:text-title-md-m">{{ courseTitle }}</h2>

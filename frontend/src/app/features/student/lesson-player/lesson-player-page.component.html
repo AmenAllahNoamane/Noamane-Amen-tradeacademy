@@ -48,14 +48,14 @@
       @if (courseProgress().total > 0) {
         <div class="flex w-56 items-center gap-3 mobile:w-full">
           <div
-            class="h-1 flex-1 overflow-hidden rounded-sm bg-surface-raised"
+            class="h-1 flex-1 overflow-hidden rounded-full bg-surface-raised"
             role="progressbar"
             aria-valuemin="0"
             aria-valuemax="100"
             [attr.aria-valuenow]="courseProgress().percent"
             aria-label="Progression dans la formation"
           >
-            <div class="h-full rounded-sm bg-accent transition-[width] duration-base ease-standard" [style.width.%]="courseProgress().percent"></div>
+            <div class="h-full rounded-full bg-gradient-to-r from-accent to-cyan transition-[width] duration-modal ease-premium" [style.width.%]="courseProgress().percent"></div>
           </div>
           <span class="font-mono text-caption text-text-muted">{{ courseProgress().completed }}/{{ courseProgress().total }}</span>
         </div>
@@ -179,7 +179,7 @@
             @if (description().points.length > 0) {
               <ol class="mt-2 space-y-3">
                 @for (point of description().points; track $index) {
-                  <li class="flex gap-4 rounded-md border border-border-subtle bg-surface px-6 py-5 text-body">
+                  <li class="flex gap-4 card px-6 py-5 text-body">
                     <span class="font-mono font-semibold text-text-muted">{{ ($index + 1).toString().padStart(2, '0') }}</span>
                     <span>{{ point }}</span>
                   </li>
@@ -193,7 +193,7 @@
         } @else {
           <section id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf" class="mt-6 max-w-[1100px]">
             @if (lesson.hasPdf) {
-              <div class="flex flex-wrap items-center gap-4 rounded-md border border-border-subtle bg-surface px-6 py-5">
+              <div class="flex flex-wrap items-center gap-4 card px-6 py-5">
                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-strong font-mono text-caption text-text-muted" aria-hidden="true">PDF</span>
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-body font-semibold">Support de cours — {{ lesson.title }}</p>

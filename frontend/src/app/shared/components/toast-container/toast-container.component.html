@@ -6,7 +6,7 @@
 >
   @for (toast of toastService.toasts(); track toast.id) {
     <div
-      class="pointer-events-auto flex animate-toast-in items-start gap-3 rounded-md border bg-surface-toast px-4 py-3 shadow-toast"
+      class="pointer-events-auto flex animate-toast-in items-start gap-3 rounded-lg border bg-surface-toast px-4 py-3 shadow-toast"
       [class]="typeClasses[toast.type]"
     >
       <!-- Pastille de couleur (bg-current = couleur du texte, donnée par le type de toast) -->
@@ -16,7 +16,7 @@
       </p>
       <button
         type="button"
-        class="-mr-1 inline-flex h-8 w-8 items-center justify-center rounded-xs text-text-muted transition-colors duration-fast hover:text-text"
+        class="-mr-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-fast hover:text-text"
         aria-label="Fermer la notification"
         (click)="toastService.dismiss(toast.id)"
       >

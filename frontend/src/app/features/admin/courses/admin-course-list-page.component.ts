@@ -113,7 +113,7 @@ type PublishedFilter = 'all' | 'published' | 'draft';
     <section class="mt-6" aria-label="Liste des formations" [attr.aria-busy]="state().status === 'loading'">
       @switch (state().status) {
         @case ('loading') {
-          <div class="rounded-md border border-border-subtle bg-surface p-6">
+          <div class="card p-6">
             @for (row of skeletonRows; track row) {
               <div class="my-4 h-5 animate-pulse rounded-sm bg-surface-raised"></div>
             }
@@ -127,12 +127,12 @@ type PublishedFilter = 'all' | 'published' | 'draft';
         }
         @case ('success') {
           @if (courses().length > 0) {
-            <div class="overflow-hidden rounded-md border border-border-subtle bg-surface">
+            <div class="overflow-hidden card">
               @for (group of groups(); track group.level) {
                 <div [class.border-t]="!$first" class="border-border-subtle">
                   <!-- En-tête de niveau : « N1 DÉBUTANT · 5 formations » -->
                   <div class="flex items-center gap-4 px-5 py-5">
-                    <span class="rounded-xs border border-border-strong px-3 py-1.5 font-mono text-caption uppercase tracking-table">
+                    <span class="rounded-pill border border-border-strong px-3 py-1.5 font-mono text-caption uppercase tracking-table">
                       N{{ group.level }} {{ group.level | levelLabel }}
                     </span>
                     <span class="font-mono text-caption text-text-muted">
@@ -151,7 +151,7 @@ type PublishedFilter = 'all' | 'published' | 'draft';
               }
             </div>
           } @else {
-            <div class="rounded-md border border-border-subtle bg-surface p-10 text-center">
+            <div class="card p-10 text-center">
               <p class="font-display text-title-md">Aucune formation trouvée</p>
               <p class="mt-2 text-body text-text-muted">
                 {{ hasFilters() ? 'Modifiez ou effacez les filtres pour élargir la recherche.' : 'Créez la première formation.' }}

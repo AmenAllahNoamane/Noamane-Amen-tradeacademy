@@ -50,7 +50,7 @@ type CatalogFilter = 'all' | CourseProgressStatus;
           (requestAccess)="requestAccess()"
         />
       } @empty {
-        <p class="col-span-full rounded-md border border-border-subtle bg-surface p-6 text-body text-text-muted">
+        <p class="col-span-full card p-6 text-body text-text-muted">
           Aucune formation dans cette catégorie.
         </p>
       }

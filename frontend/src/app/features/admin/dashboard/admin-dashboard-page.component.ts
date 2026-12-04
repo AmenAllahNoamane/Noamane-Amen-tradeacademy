@@ -69,7 +69,7 @@ const UNITS: Record<'enrollment' | 'student' | 'request', ChartUnit> = {
       <div>
         <p class="eyebrow">Administration · {{ today | date: 'EEEE d MMMM y' }}</p>
         <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">
-          {{ greeting }} @if (firstName()) {<em class="italic">{{ firstName() }}</em>}
+          {{ greeting }} @if (firstName()) {<em class="title-em">{{ firstName() }}</em>}
         </h1>
         <p class="mt-3 text-body text-text-muted" aria-live="polite">{{ summary() }}</p>
       </div>
@@ -103,7 +103,7 @@ const UNITS: Record<'enrollment' | 'student' | 'request', ChartUnit> = {
         @case ('loading') {
           <div class="grid grid-cols-4 gap-4 tablet:grid-cols-2 mobile:grid-cols-1">
             @for (card of [1, 2, 3, 4]; track card) {
-              <div class="h-[150px] animate-pulse rounded-md border border-border-subtle bg-surface"></div>
+              <div class="h-[150px] animate-pulse card"></div>
             }
           </div>
         }

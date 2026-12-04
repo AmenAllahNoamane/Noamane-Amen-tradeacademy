@@ -13,7 +13,7 @@ import { CourseCatalogComponent } from '../course-catalog/course-catalog.compone
   imports: [CourseCatalogComponent],
   template: `
     <p class="eyebrow">Espace apprenant</p>
-    <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Mes formations</h1>
+    <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Mes <em class="title-em">formations</em></h1>
     <p class="mt-2 text-body text-text-muted">
       L'accès est cumulatif : votre niveau inclut les formations des niveaux précédents.
     </p>

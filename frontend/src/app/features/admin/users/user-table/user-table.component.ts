@@ -29,7 +29,7 @@ export function displayStatus(user: UserListItem, now = Date.now()): UserDisplay
   selector: 'app-user-table',
   imports: [RouterLink, DatePipe, UpperCasePipe, LevelLabelPipe, StatusBadgeComponent],
   template: `
-    <div class="overflow-x-auto rounded-md border border-border-subtle bg-surface">
+    <div class="overflow-x-auto card">
       <table class="w-full min-w-[920px] border-collapse text-left">
         <thead class="bg-bg-sunken">
           <tr class="font-mono text-table-head uppercase text-text-muted">
@@ -60,7 +60,7 @@ export function displayStatus(user: UserListItem, now = Date.now()): UserDisplay
               <!-- Niveau -->
               <td class="px-4 py-4">
                 @if (user.enrollment; as enrollment) {
-                  <span class="inline-flex h-9 items-center whitespace-nowrap rounded-xs border border-border-strong px-3 font-mono text-caption font-medium">
+                  <span class="inline-flex h-9 items-center whitespace-nowrap rounded-pill border border-border-strong px-3 font-mono text-caption font-medium">
                     N{{ enrollment.level.number }}&nbsp;{{ enrollment.level | levelLabel | uppercase }}
                   </span>
                 } @else {

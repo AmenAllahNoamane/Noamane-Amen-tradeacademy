@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { Course, CourseCardItem } from '../../../core/models';
+import { TiltDirective } from '../../directives/tilt.directive';
 import { LevelLabelPipe } from '../../pipes/level-label.pipe';
 import { ProgressBarComponent } from '../progress-bar/progress-bar.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
@@ -24,19 +25,17 @@ const ACTION_LABELS = {
  */
 @Component({
   selector: 'app-course-card',
-  imports: [LevelLabelPipe, ProgressBarComponent, StatusBadgeComponent],
+  imports: [LevelLabelPipe, ProgressBarComponent, StatusBadgeComponent, TiltDirective],
   template: `
     <article
-      class="flex h-full flex-col rounded-md border border-border-subtle p-card transition duration-base ease-standard mobile:p-card-m"
-      [class]="
-        locked
-          ? 'border-dashed bg-bg-sunken'
-          : 'bg-surface hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover'
-      "
+      class="flex h-full flex-col rounded-lg border p-card mobile:p-card-m"
+      [class]="locked ? 'border-dashed border-border-subtle bg-bg-sunken' : 'card card-hover'"
+      appTilt
+      [tiltMax]="locked ? 0 : 4"
       [attr.aria-label]="item.course.title + (locked ? ' (verrouillée)' : '')"
     >
       <div class="flex items-start justify-between gap-3">
-        <span class="rounded-xs border border-border-strong px-2.5 py-1 font-mono text-caption uppercase tracking-table">
+        <span class="rounded-pill border border-border-strong bg-accent-tint px-3 py-1 font-mono text-caption uppercase tracking-table text-accent-light">
           N{{ item.course.level.number }} {{ item.course.level | levelLabel }}
         </span>
         <app-status-badge [status]="item.status" />

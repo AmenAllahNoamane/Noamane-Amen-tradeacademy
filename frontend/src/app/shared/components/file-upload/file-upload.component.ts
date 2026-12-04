@@ -29,7 +29,7 @@ let nextId = 0;
     @if (variant === 'dropzone') {
       <label
         [for]="inputId"
-        class="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-6 py-10 text-center transition-colors duration-fast"
+        class="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-bg-sunken px-6 py-10 text-center transition-colors duration-base ease-premium"
         [class]="dragging() ? 'border-accent bg-accent-tint' : 'border-border-strong hover:border-border-input-hover hover:bg-surface-raised'"
         [class.pointer-events-none]="disabled"
         [class.opacity-50]="disabled"
@@ -40,7 +40,7 @@ let nextId = 0;
         (dragleave)="dragging.set(false)"
         (drop)="onDrop($event)"
       >
-        <span class="flex h-14 w-14 items-center justify-center rounded-full border border-border-strong" aria-hidden="true">
+        <span class="flex h-14 w-14 items-center justify-center rounded-full border border-border-strong bg-accent-tint text-accent-light shadow-glow" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 15V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
           </svg>

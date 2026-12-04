@@ -24,12 +24,12 @@ import {
   selector: 'app-chart-frame',
   template: `
     <section
-      class="flex h-full flex-col rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m"
+      class="card flex h-full flex-col p-card mobile:p-card-m"
       [attr.aria-label]="title"
       [attr.aria-busy]="loading"
     >
       <header>
-        <h2 class="text-lead font-semibold mobile:text-lead-m">{{ title }}</h2>
+        <h2 class="font-display text-lead mobile:text-lead-m">{{ title }}</h2>
         @if (subtitle) {
           <p class="text-body-sm text-text-muted">{{ subtitle }}</p>
         }
@@ -40,7 +40,7 @@ import {
           <!-- Squelette : barres grises qui balaient (pas de spinner seul). -->
           <div class="flex h-full items-end gap-3" [style.height.px]="height" data-testid="chart-skeleton" aria-hidden="true">
             @for (bar of skeletonBars; track $index) {
-              <div class="flex-1 animate-pulse rounded-sm bg-surface-raised" [style.height.%]="bar"></div>
+              <div class="flex-1 animate-pulse rounded-t-sm bg-surface-raised" [style.height.%]="bar"></div>
             }
           </div>
           <span class="sr-only">Chargement du graphique…</span>

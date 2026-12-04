@@ -27,7 +27,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
       />
       <button
         type="button"
-        class="absolute inset-y-0 right-0 flex w-touch items-center justify-center rounded-md text-text-muted transition-colors duration-fast hover:text-text"
+        class="absolute inset-y-0 right-0 flex w-touch items-center justify-center rounded-r-md text-text-muted transition-colors duration-fast hover:text-text"
         [attr.aria-label]="visible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
         [attr.aria-pressed]="visible()"
         (click)="toggle()"

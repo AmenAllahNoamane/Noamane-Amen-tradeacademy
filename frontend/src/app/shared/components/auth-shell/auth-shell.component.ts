@@ -54,6 +54,9 @@ function buildCandles(count: number): Candle[] {
       >
         <ng-container *ngTemplateOutlet="logo" />
 
+        <!-- Lueurs radiales discrètes (décor) -->
+        <div class="glow pointer-events-none absolute -left-1/4 -top-1/4 h-[70%] w-[90%]" aria-hidden="true"></div>
+
         <!-- Graphique en chandeliers, décoratif (masqué aux lecteurs d'écran) -->
         <svg
           class="pointer-events-none absolute inset-x-0 bottom-24 h-3/5 w-full text-accent"
@@ -65,7 +68,7 @@ function buildCandles(count: number): Candle[] {
           @for (y of gridLines; track y) {
             <line x1="0" [attr.y1]="y" x2="640" [attr.y2]="y" stroke="currentColor" stroke-opacity="0.05" />
           }
-          @for (candle of candles; track candle.x) {
+          @for (candle of candles; track candle.x; let i = $index) {
             <line
               [attr.x1]="candle.x"
               [attr.x2]="candle.x"
@@ -75,6 +78,8 @@ function buildCandles(count: number): Candle[] {
               stroke-opacity="0.35"
             />
             <rect
+              class="candle"
+              [style.animation-delay.ms]="300 + i * 35"
               [attr.x]="candle.x - 6"
               [attr.y]="candle.top"
               width="12"
@@ -82,16 +87,24 @@ function buildCandles(count: number): Candle[] {
               rx="1"
               fill="currentColor"
               fill-opacity="0.28"
+              [attr.fill]="i % 4 === 3 ? 'var(--down)' : 'currentColor'"
             />
           }
           <!-- Ligne de tendance -->
-          <polyline [attr.points]="trendPoints" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="2" />
+          <polyline class="trend" pathLength="1" [attr.points]="trendPoints" fill="none" stroke="url(#auth-trend)" stroke-width="2" />
+          <defs>
+            <linearGradient id="auth-trend" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="currentColor" stop-opacity="0.2" />
+              <stop offset="0.6" stop-color="currentColor" />
+              <stop offset="1" stop-color="var(--cyan)" />
+            </linearGradient>
+          </defs>
         </svg>
 
         <div class="relative">
           <p class="eyebrow">{{ eyebrow }}</p>
           <h2 class="mt-6 font-display text-display-lg text-text tablet:text-display-lg-m">
-            {{ headline }} <em class="italic text-accent-light">{{ headlineEmphasis }}</em> {{ headlineEnd }}
+            {{ headline }} <em class="title-em">{{ headlineEmphasis }}</em> {{ headlineEnd }}
           </h2>
           @if (tagline) {
             <p class="mt-8 text-lead text-text-muted">{{ tagline }}</p>
@@ -128,6 +141,37 @@ function buildCandles(count: number): Candle[] {
         <span class="font-display text-title-md text-text">TradeAcademy</span>
       </a>
     </ng-template>
+  `,
+  styles: `
+    :host {
+      --down: theme('colors.market.down');
+      --cyan: theme('colors.cyan');
+    }
+    .glow {
+      background: radial-gradient(closest-side, rgba(139, 156, 255, 0.16), transparent);
+    }
+    /* Les bougies montent une à une, puis la ligne de tendance se dessine. */
+    .candle {
+      transform-box: fill-box;
+      transform-origin: bottom;
+      animation: candle-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .trend {
+      stroke-dasharray: 1;
+      animation: trend-draw 1.6s 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      filter: drop-shadow(0 0 6px rgba(139, 156, 255, 0.5));
+    }
+    @keyframes candle-rise {
+      from {
+        opacity: 0;
+        transform: scaleY(0.2);
+      }
+    }
+    @keyframes trend-draw {
+      from {
+        stroke-dashoffset: 1;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -15,9 +15,12 @@ import { CountUpDirective } from '../../directives/count-up.directive';
   selector: 'app-stat-card',
   imports: [CountUpDirective],
   template: `
-    <section class="h-full rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m">
+    <!-- Filet lumineux en haut de la carte : pseudo-élément ::before (décoratif, aucun nœud HTML en plus) -->
+    <section
+      class="card h-full overflow-hidden p-card mobile:p-card-m before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-accent before:to-transparent before:opacity-60 before:content-['']"
+    >
       <p class="text-body-sm text-text-muted">{{ label }}</p>
-      <p class="mt-3 font-display text-stat-lg mobile:text-stat-lg-m">
+      <p class="mt-3 font-display text-stat-lg tabular-nums tracking-tight mobile:text-stat-lg-m">
         @if (animated && isNumber) {
           <!-- Chiffres intermédiaires masqués aux lecteurs d'écran ; la valeur finale est lue via sr-only. -->
           <span class="tabular-nums" aria-hidden="true" [appCountUp]="numericValue"></span>

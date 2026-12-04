@@ -34,7 +34,7 @@ export function enrollmentStatus(enrollment: Pick<RecentEnrollment, 'isExpired' 
   selector: 'app-recent-enrollments',
   imports: [RouterLink, DatePipe, StatusBadgeComponent, LevelLabelPipe],
   template: `
-    <section class="flex h-full flex-col rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m" aria-labelledby="recent-enrollments-title" [attr.aria-busy]="loading">
+    <section class="flex h-full flex-col card p-card mobile:p-card-m" aria-labelledby="recent-enrollments-title" [attr.aria-busy]="loading">
       <div class="flex items-start justify-between gap-4">
         <div>
           <h2 id="recent-enrollments-title" class="text-lead font-semibold mobile:text-lead-m">Dernières inscriptions</h2>

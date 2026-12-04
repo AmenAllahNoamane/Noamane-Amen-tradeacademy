@@ -45,7 +45,7 @@ export function shortDateLabel(iso: string, now: Date = new Date()): string {
   selector: 'app-request-list',
   imports: [StatusBadgeComponent, LevelLabelPipe],
   template: `
-    <ul class="overflow-hidden rounded-md border border-border-subtle bg-surface">
+    <ul class="overflow-hidden card">
       @for (request of requests; track request._id) {
         <li class="border-b border-border-subtle last:border-b-0">
           <button
