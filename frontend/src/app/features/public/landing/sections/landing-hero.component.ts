@@ -100,7 +100,7 @@ interface Quote {
         linear-gradient(0deg, var(--nx-bg) 0%, transparent 35%),
         linear-gradient(180deg, rgba(7, 8, 11, 0.6) 0%, transparent 20%);
     }
-    /* Décor fixe : pas de fondu vers le bas (la scène continue derrière les sections suivantes). */
+    /* Canvas fixe : pas de fondu vers le bas (la scène continue jusqu'à son fondu sur la section des niveaux). */
     .stage .veil {
       background:
         linear-gradient(90deg, rgba(7, 8, 11, 0.85) 0%, rgba(7, 8, 11, 0.35) 55%, transparent 80%),
@@ -269,7 +269,7 @@ export class LandingHeroComponent {
   /** Vrai tant que l'intro GSAP n'a pas démarré : le texte reste masqué (pas de « flash »). */
   @Input() introPending = false;
 
-  /** Vrai sur ordinateur : la scène 3D est un décor fixe (pas de fondu en bas du hero). */
+  /** Vrai sur ordinateur : la scène 3D est fixe pendant la plongée (pas de fondu en bas du hero). */
   @Input() stage = false;
 
   /** Survol / focus du bouton principal : la page lance l'impulsion lumineuse dans la scène. */

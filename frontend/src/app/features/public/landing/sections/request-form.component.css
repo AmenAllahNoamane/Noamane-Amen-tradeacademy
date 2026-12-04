@@ -1,6 +1,5 @@
-/* Fond semi-transparent : la fin de courbe lumineuse de la scène 3D reste visible derrière. */
 .nx-section {
-  background: linear-gradient(90deg, rgba(11, 13, 18, 0.85) 0%, rgba(11, 13, 18, 0.55) 55%, rgba(11, 13, 18, 0.2) 100%);
+  background: linear-gradient(180deg, transparent, var(--nx-sunken) 20%, var(--nx-sunken) 80%, transparent);
 }
 .layout {
   display: grid;

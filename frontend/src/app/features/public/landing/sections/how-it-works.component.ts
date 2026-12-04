@@ -14,6 +14,7 @@ interface Step {
   selector: 'app-how-it-works',
   template: `
     <section id="etapes" class="nx-section" aria-labelledby="etapes-title">
+      <div class="nx-glow nx-glow--right" aria-hidden="true"></div>
       <div class="nx-container">
         <p class="nx-eyebrow" data-reveal>Comment ça marche</p>
         <h2 id="etapes-title" class="nx-h2" data-split>De la demande à votre <em>première leçon.</em></h2>

@@ -14,8 +14,6 @@
 import type { gsap as Gsap } from 'gsap';
 import type { ScrollTrigger as ScrollTriggerType } from 'gsap/ScrollTrigger';
 
-import type { SceneSection } from './hero-scene/market-scene';
-
 export interface GsapModules {
   gsap: typeof Gsap;
   ScrollTrigger: typeof ScrollTriggerType;
@@ -165,13 +163,10 @@ export function initScrollAnimations({ gsap }: GsapModules, root: HTMLElement): 
 /** Ce que la scène 3D expose au défilement (implémenté par HeroSceneComponent). */
 export interface ScrollDrivenScene {
   setHeroProgress(progress: number): void;
-  setSection(section: SceneSection): void;
+  setActive(active: boolean): void;
 }
 
-/** Sections qui pilotent la caméra en mode « décor fixe » (id HTML → état de caméra). */
-const SECTION_IDS: Exclude<SceneSection, 'hero'>[] = ['parcours', 'formateur', 'tarifs', 'etapes', 'faq', 'demande'];
-
-/** Point de bascule : écran large = épinglage + décor fixe ; sinon version simplifiée. */
+/** Point de bascule : écran large = épinglage + canvas fixe ; sinon version simplifiée. */
 export const DESKTOP_QUERY = '(min-width: 901px)';
 
 /**
@@ -179,20 +174,20 @@ export const DESKTOP_QUERY = '(min-width: 901px)';
  * gsap.matchMedia() crée des animations différentes selon la largeur d'écran et les annule
  * automatiquement quand la condition change (redimensionnement) ou quand on appelle revert().
  *
- * Ordinateur :
- *  - le hero est ÉPINGLÉ (pin) pendant 1,5 hauteur d'écran ; pendant ce défilement, la caméra plonge
- *    dans la scène (progression 0 → 1) et le contenu du hero remonte en s'effaçant ;
- *  - ensuite, chaque section visible donne son « état de caméra » à la scène (décor fixe).
+ * Ordinateur : le hero est ÉPINGLÉ (pin) pendant 1,5 hauteur d'écran ; pendant ce défilement, la caméra
+ * plonge dans la scène (progression 0 → 1) et le contenu du hero remonte en s'effaçant.
  * Mobile : pas d'épinglage ; légère plongée pendant que le hero quitte l'écran.
+ * Dans les deux cas, la scène se termine à l'arrivée de la section des niveaux (voir endSceneAtLevels).
  *
  * scrub: 1 → la progression suit la barre de défilement avec 1 s de retard élastique (pas de saccade).
  */
 export function setupSceneScroll(
-  { gsap, ScrollTrigger }: GsapModules,
+  modules: GsapModules,
   root: HTMLElement,
   hero: HTMLElement,
   scene: ScrollDrivenScene,
 ): gsap.MatchMedia {
+  const { gsap } = modules;
   const mm = gsap.matchMedia();
 
   mm.add(DESKTOP_QUERY, () => {
@@ -209,7 +204,6 @@ export function setupSceneScroll(
         pin: true,
         scrub: 1,
         anticipatePin: 1,
-        onToggle: (self) => self.isActive && scene.setSection('hero'),
       },
     });
     // Progression de la plongée sur toute la durée de l'épinglage.
@@ -221,42 +215,9 @@ export function setupSceneScroll(
       timeline.to(content, { y: -160, autoAlpha: 0, ease: 'power1.out', duration: 0.35 }, 0);
     }
 
-    // Décor fixe : la section au centre de l'écran choisit l'état de caméra.
-    SECTION_IDS.forEach((id) => {
-      const section = root.querySelector<HTMLElement>(`#${id}`);
-      if (!section) return;
-      ScrollTrigger.create({
-        trigger: section,
-        start: 'top 60%',
-        end: 'bottom 60%',
-        onToggle: (self) => self.isActive && scene.setSection(id),
-      });
-    });
-    // Appel à l'action final : on garde la courbe lumineuse ; pied de page : scène très atténuée.
-    const finalCta = root.querySelector<HTMLElement>('app-landing-footer .final');
-    if (finalCta) {
-      ScrollTrigger.create({
-        trigger: finalCta,
-        start: 'top 60%',
-        end: 'bottom 60%',
-        onToggle: (self) => self.isActive && scene.setSection('demande'),
-      });
-    }
-    const footer = root.querySelector<HTMLElement>('app-landing-footer footer');
-    if (footer) {
-      ScrollTrigger.create({
-        trigger: footer,
-        start: 'top 75%',
-        end: 'max',
-        onToggle: (self) => self.isActive && scene.setSection('footer'),
-      });
-    }
-
-    // Nettoyage spécifique (passage en mobile) : la scène revient à l'état du hero.
-    return () => {
-      scene.setSection('hero');
-      scene.setHeroProgress(0);
-    };
+    endSceneAtLevels(modules, root, scene);
+    // Nettoyage spécifique (passage en mobile) : la scène revient au début de la plongée.
+    return () => scene.setHeroProgress(0);
   });
 
   mm.add(`not all and ${DESKTOP_QUERY}`, () => {
@@ -268,7 +229,40 @@ export function setupSceneScroll(
       // Plongée plus courte : on reste près de la vue d'ensemble.
       onUpdate: () => scene.setHeroProgress(proxy.progress * 0.45),
     });
+    endSceneAtLevels(modules, root, scene);
   });
 
   return mm;
+}
+
+/**
+ * Fin de la scène 3D à l'arrivée de la section des niveaux (#parcours) :
+ *  1. fondu de l'opacité du canvas, lié au défilement (scrub 0,6 s : environ 0,6 à 1 s selon la vitesse) ;
+ *  2. une fois le fondu terminé (onEnter), la boucle de rendu est mise en pause : plus aucun calcul ;
+ *  3. en remontant (onLeaveBack), la boucle reprend là où elle était, puis le canvas réapparaît en fondu.
+ * Sous la section des niveaux, on voit donc le fond normal du site (couleur, grain, lueurs des sections).
+ */
+function endSceneAtLevels({ gsap, ScrollTrigger }: GsapModules, root: HTMLElement, scene: ScrollDrivenScene): void {
+  const levels = root.querySelector<HTMLElement>('#parcours');
+  const canvasHost = root.querySelector<HTMLElement>('app-hero-scene');
+  if (!levels || !canvasHost) return;
+
+  // Fondu : de « le haut de la section entre par le bas de l'écran » à « il atteint 55 % de l'écran ».
+  gsap.fromTo(
+    canvasHost,
+    { autoAlpha: 1 },
+    {
+      autoAlpha: 0, // opacité 0 puis visibility: hidden (le canvas ne compte plus pour l'affichage)
+      ease: 'none',
+      scrollTrigger: { trigger: levels, start: 'top bottom', end: 'top 55%', scrub: 0.6 },
+    },
+  );
+
+  // Pause un peu après la fin du fondu, reprise dès qu'on remonte au-dessus.
+  ScrollTrigger.create({
+    trigger: levels,
+    start: 'top 45%',
+    onEnter: () => scene.setActive(false),
+    onLeaveBack: () => scene.setActive(true),
+  });
 }

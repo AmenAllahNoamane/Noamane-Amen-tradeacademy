@@ -13,6 +13,7 @@ interface Question {
   selector: 'app-faq',
   template: `
     <section id="faq" class="nx-section" aria-labelledby="faq-title">
+      <div class="nx-glow nx-glow--left" aria-hidden="true"></div>
       <div class="nx-container layout">
         <div class="intro">
           <p class="nx-eyebrow" data-reveal>FAQ</p>

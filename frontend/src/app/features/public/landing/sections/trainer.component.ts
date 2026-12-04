@@ -31,6 +31,7 @@ interface Testimonial {
   imports: [TiltDirective],
   template: `
     <section id="formateur" class="nx-section" aria-labelledby="formateur-title">
+      <div class="nx-glow nx-glow--left" aria-hidden="true"></div>
       <div class="nx-container">
         <p class="nx-eyebrow" data-reveal>Le formateur</p>
         <h2 id="formateur-title" class="nx-h2" data-split>Quatre piliers, <em>une seule façon de travailler.</em></h2>

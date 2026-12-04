@@ -346,6 +346,27 @@
     opacity: 1;
   }
 
+  /* Lueur radiale discrète derrière une section (fond normal du site, sous la scène 3D) */
+  .nx-glow {
+    position: absolute;
+    z-index: -1;
+    width: 60vw;
+    max-width: 820px;
+    aspect-ratio: 1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(139, 156, 255, 0.1), transparent);
+  }
+
+  .nx-glow--left {
+    left: -18%;
+    top: 5%;
+  }
+
+  .nx-glow--right {
+    right: -18%;
+    top: 20%;
+  }
+
   .nx-skeleton {
     border-radius: 8px;
     background: linear-gradient(90deg, var(--nx-surface) 25%, var(--nx-raised) 50%, var(--nx-surface) 75%);

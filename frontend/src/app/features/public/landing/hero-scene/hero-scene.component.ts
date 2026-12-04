@@ -12,13 +12,14 @@ import {
 } from '@angular/core';
 
 import { prefersReducedMotion } from '../../../../shared/utils/motion.util';
-import type { MarketScene, ScenePalette, SceneSection } from './market-scene';
+import type { MarketScene, ScenePalette } from './market-scene';
 
 /**
- * Arrière-plan 3D de la landing (canvas décoratif, aria-hidden). Le texte est en HTML par-dessus.
+ * Arrière-plan 3D du hero (canvas décoratif, aria-hidden). Le texte est en HTML par-dessus.
  * Deux modes d'affichage, choisis par la page :
  *  - normal (mobile) : le canvas occupe la hauteur du hero et défile avec la page ;
- *  - fixed (ordinateur) : le canvas reste fixe derrière toute la page (« décor » qui change par section).
+ *  - fixed (ordinateur) : le canvas reste fixe pendant la plongée du hero épinglé, puis s'efface
+ *    en fondu à l'arrivée de la section des niveaux (la page pilote l'opacité et la pause).
  *
  * Cycle de vie :
  *  - ngAfterViewInit : chargement À LA DEMANDE de Three.js (import() dynamique → fichier JS séparé,
@@ -103,7 +104,7 @@ export class HeroSceneComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild('canvas', { static: true }) private canvasRef!: ElementRef<HTMLCanvasElement>;
 
-  /** Vrai : canvas fixe derrière toute la page (ordinateur). Faux : limité au hero (mobile). */
+  /** Vrai : canvas fixe derrière la page (ordinateur). Faux : limité au hero (mobile). */
   @Input() fixed = false;
 
   /** Vrai quand la première image 3D est prête : le canvas apparaît en fondu. */
@@ -112,6 +113,8 @@ export class HeroSceneComponent implements AfterViewInit, OnDestroy {
   private scene: MarketScene | null = null;
   private destroyed = false;
   private visible = true;
+  /** Faux après la section des niveaux : boucle en pause même si le canvas est « visible ». */
+  private active = true;
   private resizeObserver?: ResizeObserver;
   private intersectionObserver?: IntersectionObserver;
   private readonly cleanups: (() => void)[] = [];
@@ -143,7 +146,7 @@ export class HeroSceneComponent implements AfterViewInit, OnDestroy {
           },
         );
         this.observe();
-        this.scene.start();
+        this.updateRunning(); // démarre seulement si la scène est active et visible
       });
       this.ready.set(true);
     } catch (error) {
@@ -157,9 +160,13 @@ export class HeroSceneComponent implements AfterViewInit, OnDestroy {
     this.scene?.setHeroProgress(progress);
   }
 
-  /** Section visible : la caméra rejoint l'état de cette section (mode fixe uniquement). */
-  setSection(section: SceneSection): void {
-    this.scene?.setSection(section);
+  /**
+   * Active ou met en pause la scène (appelée par la page via ScrollTrigger sur la section des niveaux).
+   * En pause : plus aucun calcul. À la reprise, l'animation repart là où elle s'était arrêtée.
+   */
+  setActive(active: boolean): void {
+    this.active = active;
+    this.updateRunning();
   }
 
   /** Impulsion lumineuse le long de la courbe (survol du bouton principal). */
@@ -222,7 +229,7 @@ export class HeroSceneComponent implements AfterViewInit, OnDestroy {
   }
 
   private updateRunning(): void {
-    if (this.visible && !document.hidden) this.scene?.start();
+    if (this.active && this.visible && !document.hidden) this.scene?.start();
     else this.scene?.stop();
   }
 }
