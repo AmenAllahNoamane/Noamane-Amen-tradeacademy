@@ -31,7 +31,7 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
       <div class="flex items-center gap-1">
         <button
           type="button"
-          class="h-btn-sm rounded-xs px-3 font-mono text-caption uppercase text-text-muted transition-colors duration-fast hover:text-text disabled:opacity-50"
+          class="h-btn-sm rounded-full px-3 font-mono text-caption uppercase text-text-muted transition-colors duration-fast hover:text-text disabled:opacity-50"
           [disabled]="busy"
           (click)="togglePublish.emit(course)"
         >

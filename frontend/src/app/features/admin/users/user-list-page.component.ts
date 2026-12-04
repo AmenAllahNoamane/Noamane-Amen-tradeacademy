@@ -65,7 +65,7 @@ type LoadState<T> = { status: 'loading' } | { status: 'success'; data: T } | { s
       @switch (state().status) {
         @case ('loading') {
           <!-- Squelette de chargement -->
-          <div class="rounded-md border border-border-subtle bg-surface p-6">
+          <div class="card p-6">
             @for (row of skeletonRows; track row) {
               <div class="flex items-center gap-4 py-3">
                 <div class="h-11 w-11 animate-pulse rounded-full bg-surface-raised"></div>
@@ -97,7 +97,7 @@ type LoadState<T> = { status: 'loading' } | { status: 'success'; data: T } | { s
               </div>
             </nav>
           } @else {
-            <div class="rounded-md border border-border-subtle bg-surface p-10 text-center">
+            <div class="card p-10 text-center">
               <p class="font-display text-title-md">Aucun apprenant trouvé</p>
               <p class="mt-2 text-body text-text-muted">
                 {{ hasFilters() ? 'Modifiez ou effacez les filtres pour élargir la recherche.' : 'Créez le premier compte apprenant.' }}

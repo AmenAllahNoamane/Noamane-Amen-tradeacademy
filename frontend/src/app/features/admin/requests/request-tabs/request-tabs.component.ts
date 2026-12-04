@@ -20,8 +20,8 @@ export interface RequestTabCounts {
       @for (tab of tabs; track tab.label) {
         <button
           type="button"
-          class="-mb-px flex h-touch shrink-0 items-center gap-2 border-b-2 px-6 text-body font-semibold transition-colors duration-fast mobile:px-4"
-          [class]="status === tab.value ? 'border-accent text-text' : 'border-transparent text-text-muted hover:text-text'"
+          class="-mb-px flex h-touch shrink-0 items-center gap-2 rounded-t-md border-b-2 px-6 text-body font-semibold transition-colors duration-fast mobile:px-4"
+          [class]="status === tab.value ? 'border-accent bg-accent-tint text-text' : 'border-transparent text-text-muted hover:bg-surface hover:text-text'"
           [attr.aria-pressed]="status === tab.value"
           (click)="statusChange.emit(tab.value)"
         >

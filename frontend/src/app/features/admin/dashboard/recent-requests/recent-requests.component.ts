@@ -29,7 +29,7 @@ export type RecentRequest = Stats['latestContactRequests'][number];
         </a>
       </div>
 
-      <div class="flex-1 overflow-hidden rounded-md border border-border-subtle bg-surface">
+      <div class="flex-1 overflow-hidden card">
         @if (loading) {
           @for (row of skeletonRows; track row) {
             <div class="flex items-center gap-4 border-b border-border-subtle px-5 py-4 last:border-b-0">

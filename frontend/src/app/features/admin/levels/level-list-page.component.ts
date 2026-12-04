@@ -21,7 +21,7 @@ import { LevelFormComponent } from './level-form/level-form.component';
   template: `
     <header>
       <p class="eyebrow">Administration</p>
-      <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Niveaux et tarifs</h1>
+      <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Niveaux et <em class="title-em">tarifs</em></h1>
       <p class="mt-3 max-w-2xl text-body text-text-muted">
         Les trois niveaux sont fixes. Modifiez leur titre, leur description, leurs points forts et leurs tarifs :
         ils s'affichent sur la page d'accueil et dans les demandes d'inscription.
@@ -32,7 +32,7 @@ import { LevelFormComponent } from './level-form/level-form.component';
       @if (loading()) {
         <div class="grid grid-cols-3 gap-4 tablet:grid-cols-1">
           @for (card of [1, 2, 3]; track card) {
-            <div class="h-[420px] animate-pulse rounded-md border border-border-subtle bg-surface" data-testid="level-skeleton"></div>
+            <div class="h-[420px] animate-pulse card" data-testid="level-skeleton"></div>
           }
         </div>
       } @else if (loadError()) {

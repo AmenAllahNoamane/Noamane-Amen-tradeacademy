@@ -20,14 +20,14 @@ const PRICE_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }
   imports: [LevelLabelPipe],
   template: `
     <article
-      class="flex h-full flex-col rounded-md border bg-surface p-card transition-colors duration-base ease-standard mobile:p-card-m"
-      [class]="featured ? 'border-border-strong shadow-featured' : 'border-border-subtle'"
+      class="card card-hover flex h-full flex-col p-card mobile:p-card-m"
+      [class]="featured ? '!border-accent/50 shadow-featured' : ''"
       [attr.aria-labelledby]="'level-title-' + level.number"
     >
       <div class="flex items-center justify-between gap-3">
         <p class="eyebrow">{{ level.number | levelLabel: 'full' }}</p>
         @if (featured) {
-          <span class="rounded-xs border border-border-strong px-2 py-0.5 font-mono text-caption uppercase text-accent-light">Recommandé</span>
+          <span class="rounded-pill border border-accent/40 bg-accent-tint px-3 py-0.5 font-mono text-caption uppercase text-accent-light">Recommandé</span>
         }
       </div>
 

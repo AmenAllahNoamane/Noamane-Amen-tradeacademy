@@ -22,7 +22,7 @@ const URGENT_DAYS = 30;
   selector: 'app-expiring-accesses',
   imports: [RouterLink, DatePipe, LevelLabelPipe],
   template: `
-    <section class="rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m" aria-labelledby="expiring-title" [attr.aria-busy]="loading">
+    <section class="card p-card mobile:p-card-m" aria-labelledby="expiring-title" [attr.aria-busy]="loading">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="expiring-title" class="text-lead font-semibold mobile:text-lead-m">Accès qui expirent</h2>

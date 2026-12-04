@@ -35,13 +35,13 @@ interface Step {
   selector: 'app-request-detail',
   imports: [RouterLink, DatePipe, NgTemplateOutlet, StatusBadgeComponent, LevelLabelPipe, StatusLabelPipe],
   template: `
-    <article class="rounded-md border border-border-subtle bg-surface p-10 tablet:p-card" aria-labelledby="request-name">
+    <article class="card p-10 tablet:p-card" aria-labelledby="request-name">
       <!-- En-tête -->
       <div class="flex flex-wrap items-start justify-between gap-4">
         <p class="eyebrow">
           Demande n° {{ reference }} · reçue le {{ request.createdAt | date: "dd/MM/yyyy 'à' HH 'h' mm" }}
         </p>
-        <span class="rounded-xs border border-border-strong px-3 py-2 font-mono text-caption uppercase tracking-table">
+        <span class="rounded-pill border border-border-strong px-3 py-2 font-mono text-caption uppercase tracking-table">
           Souhaité <strong class="font-semibold text-text">{{ request.desiredLevel | levelLabel }}</strong>
         </span>
       </div>

@@ -36,7 +36,7 @@
   </div>
 } @else {
   <!-- Informations de la formation -->
-  <section class="mt-10 rounded-md border border-border-subtle bg-surface p-8 mobile:p-card-m" aria-labelledby="course-info-title">
+  <section class="mt-10 card p-8 mobile:p-card-m" aria-labelledby="course-info-title">
     <h2 id="course-info-title" class="eyebrow">Informations</h2>
     <form class="mt-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="grid grid-cols-[minmax(0,1fr)_260px] gap-5 mobile:grid-cols-1">
@@ -103,9 +103,9 @@
   @if (isEdit) {
     <div class="mt-8 grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-6 tablet:grid-cols-1">
       <!-- Sommaire -->
-      <section class="overflow-hidden rounded-md border border-border-subtle bg-surface" aria-labelledby="summary-title" [attr.aria-busy]="busy()">
+      <section class="overflow-hidden card" aria-labelledby="summary-title" [attr.aria-busy]="busy()">
         <div class="flex items-center gap-4 px-5 py-5">
-          <h2 id="summary-title" class="rounded-xs border border-border-strong px-3 py-1.5 font-mono text-caption uppercase tracking-table">
+          <h2 id="summary-title" class="rounded-pill border border-border-strong px-3 py-1.5 font-mono text-caption uppercase tracking-table">
             Modules
           </h2>
           <span class="font-mono text-caption text-text-muted">{{ modules().length }} · {{ lessonCount() }} leçons</span>

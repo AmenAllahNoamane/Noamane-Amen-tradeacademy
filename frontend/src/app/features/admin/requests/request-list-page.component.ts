@@ -45,7 +45,7 @@ const STATUS_TOASTS: Record<ContactStatus, string> = {
   template: `
     <header>
       <p class="eyebrow">Administration</p>
-      <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Demandes d'inscription</h1>
+      <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">Demandes <em class="title-em">d'inscription</em></h1>
       <p class="mt-3 text-lead mobile:text-lead-m text-text-muted">
         Recontactez le demandeur, encaissez hors site, puis créez son compte.
       </p>
@@ -71,7 +71,7 @@ const STATUS_TOASTS: Record<ContactStatus, string> = {
       @switch (state().status) {
         @case ('loading') {
           <div class="grid grid-cols-[minmax(0,5fr)_minmax(0,8.5fr)] gap-8 tablet:grid-cols-1">
-            <div class="rounded-md border border-border-subtle bg-surface p-6">
+            <div class="card p-6">
               @for (row of skeletonRows; track row) {
                 <div class="flex items-center gap-4 py-4">
                   <div class="h-11 w-11 animate-pulse rounded-full bg-surface-raised"></div>
@@ -125,7 +125,7 @@ const STATUS_TOASTS: Record<ContactStatus, string> = {
               }
             </div>
           } @else {
-            <div class="rounded-md border border-border-subtle bg-surface p-10 text-center">
+            <div class="card p-10 text-center">
               <p class="font-display text-title-md">Aucune demande</p>
               <p class="mt-2 text-body text-text-muted">
                 {{ hasFilters() ? 'Aucune demande ne correspond à ce filtre.' : 'Les demandes envoyées depuis la vitrine apparaîtront ici.' }}
