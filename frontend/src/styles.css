@@ -202,6 +202,33 @@
     opacity: 1;
   }
 
+  /* Lien de la barre latérale (espaces apprenant et admin).
+     Lien actif (classe posée par routerLinkActive) : fond teinté + barre lumineuse à gauche. */
+  .nav-link {
+    @apply relative flex h-touch items-center gap-3 rounded-md px-3 text-body font-medium text-text-muted
+      transition-colors duration-fast ease-premium hover:bg-surface hover:text-text;
+  }
+
+  .nav-link.is-active {
+    @apply bg-accent-tint text-text;
+  }
+
+  .nav-link.is-active svg {
+    @apply text-accent-light;
+  }
+
+  .nav-link.is-active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 2px;
+    border-radius: 2px;
+    background: theme('colors.accent.DEFAULT');
+    box-shadow: 0 0 10px theme('colors.accent.glow');
+  }
+
   /* Apparition en cascade des blocs d'une page (posée sur le <main> des layouts).
      Fill « backwards » : aucune transformation ne reste après l'animation (les éléments
      position: fixed des pages, comme les modales, ne sont donc pas décalés). */

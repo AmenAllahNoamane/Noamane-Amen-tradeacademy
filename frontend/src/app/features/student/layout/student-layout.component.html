@@ -1,11 +1,11 @@
 <div class="flex min-h-screen mobile:flex-col">
   <!-- Barre latérale (maquette « Apprenant · Tableau de bord ») ; au-dessus du contenu sur mobile -->
   <aside
-    class="sticky top-0 flex h-screen w-sidebar shrink-0 flex-col border-r border-border-subtle bg-bg-sunken px-4 py-7
+    class="sticky top-0 flex h-screen w-sidebar shrink-0 flex-col border-r border-border-subtle bg-bg-sunken/80 px-4 py-7 backdrop-blur-glass
       mobile:static mobile:h-auto mobile:w-full mobile:border-b mobile:border-r-0 mobile:py-4"
   >
     <a routerLink="/tableau-de-bord" class="flex items-center gap-3 px-3 font-display text-title-md" aria-label="TradeAcademy, tableau de bord">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <svg class="text-accent" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="3" y="11" width="3" height="10" rx="0.5" opacity="0.5" />
         <rect x="10" y="7" width="3" height="14" rx="0.5" opacity="0.75" />
         <rect x="17" y="3" width="3" height="18" rx="0.5" />
@@ -19,9 +19,9 @@
       @for (link of links; track link.path) {
         <a
           [routerLink]="link.path"
-          routerLinkActive="bg-surface-raised !text-text"
+          routerLinkActive="is-active"
           ariaCurrentWhenActive="page"
-          class="flex h-touch items-center gap-3 rounded-md px-3 text-body font-medium text-text-muted transition-colors duration-fast hover:text-text"
+          class="nav-link"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path [attr.d]="link.icon" />
@@ -34,7 +34,7 @@
       @if (courseStore.lastLesson(); as last) {
         <a
           [routerLink]="['/lessons', last._id]"
-          class="flex h-touch items-center gap-3 rounded-md px-3 text-body font-medium text-text-muted transition-colors duration-fast hover:text-text"
+          class="nav-link"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M7 5v14l11-7L7 5Z" />
@@ -45,7 +45,7 @@
 
       <a
         routerLink="/"
-        class="flex h-touch items-center gap-3 rounded-md px-3 text-body font-medium text-text-muted transition-colors duration-fast hover:text-text"
+        class="nav-link"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
@@ -60,7 +60,7 @@
       <!-- Largeur utile du texte ≈ 120 px (barre de 256 px − avatar − bouton) : nom tronqué avec infobulle,
            niveau en libellé court « N2 · Intermédiaire » (le libellé complet est lu par les lecteurs d'écran). -->
       <div class="mt-auto flex items-center gap-2 border-t border-border-subtle px-1 pt-5 mobile:mt-4 mobile:pt-4">
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-avatar font-mono text-caption text-text-muted" aria-hidden="true">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-avatar font-mono text-caption text-accent-light" aria-hidden="true">
           {{ initials() }}
         </span>
         <div class="min-w-0 flex-1">
@@ -76,7 +76,7 @@
         </div>
         <button
           type="button"
-          class="flex h-touch w-touch items-center justify-center rounded-md text-text-muted transition-colors duration-fast hover:text-text"
+          class="flex h-touch w-touch items-center justify-center rounded-full text-text-muted transition-colors duration-fast hover:bg-surface-raised hover:text-text"
           aria-label="Se déconnecter"
           title="Se déconnecter"
           (click)="authStore.logout()"
@@ -89,7 +89,7 @@
     }
   </aside>
 
-  <main class="min-w-0 flex-1 px-11 pb-20 pt-8 mobile:px-4 mobile:pb-16 mobile:pt-6">
+  <main class="page-stagger min-w-0 flex-1 px-11 pb-20 pt-8 mobile:px-4 mobile:pb-16 mobile:pt-6">
     <router-outlet />
   </main>
 </div>
