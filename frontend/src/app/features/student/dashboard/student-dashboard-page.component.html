@@ -4,13 +4,13 @@
     <p class="eyebrow">Espace apprenant · {{ today | date: 'EEEE d MMMM' }}</p>
     @if (authStore.user(); as user) {
       <h1 class="mt-3 font-display text-display-md mobile:text-display-md-m">
-        Bonjour <em class="italic text-accent-light">{{ user.firstName }}</em>
+        Bonjour <em class="title-em">{{ user.firstName }}</em>
       </h1>
     }
     <p class="mt-2 text-body text-text-muted">Retrouvez vos formations et reprenez là où vous vous êtes arrêté.</p>
   </div>
   @if (access(); as info) {
-    <span class="rounded-xs border border-border-strong px-3 py-2 font-mono text-caption uppercase tracking-table">
+    <span class="rounded-pill border border-border-strong bg-accent-tint px-4 py-2 font-mono text-caption uppercase tracking-table text-accent-light shadow-glow">
       N{{ info.level.number }} {{ info.level | levelLabel }}
     </span>
   }
@@ -45,12 +45,12 @@
     <!-- Ligne 1 : reprise + niveau -->
     <div class="mt-8 grid grid-cols-3 gap-4 tablet:grid-cols-1">
       <section
-        class="col-span-2 grid grid-cols-2 overflow-hidden rounded-md border border-border-subtle bg-surface tablet:col-span-1 mobile:grid-cols-1"
+        class="col-span-2 grid grid-cols-2 overflow-hidden card tablet:col-span-1 mobile:grid-cols-1"
         aria-labelledby="resume-title"
       >
         <!-- Visuel décoratif (bougies) avec bouton de lecture -->
         <div class="relative flex min-h-[220px] items-center justify-center bg-bg-sunken mobile:min-h-[160px]" aria-hidden="true">
-          <svg class="absolute inset-0 h-full w-full text-text-muted opacity-40" viewBox="0 0 300 200" preserveAspectRatio="none">
+          <svg class="absolute inset-0 h-full w-full text-accent opacity-40" viewBox="0 0 300 200" preserveAspectRatio="none">
             <g fill="currentColor">
               <rect x="20" y="110" width="8" height="30" /><rect x="45" y="95" width="8" height="40" />
               <rect x="70" y="105" width="8" height="25" /><rect x="95" y="85" width="8" height="45" />
@@ -105,7 +105,7 @@
       </section>
 
       <!-- Carte « Mon niveau » : durée, expiration, jours restants -->
-      <section class="flex flex-col rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m" aria-labelledby="level-title">
+      <section class="flex flex-col card p-card mobile:p-card-m" aria-labelledby="level-title">
         <p class="eyebrow">Mon niveau</p>
         @if (access(); as info) {
           <h2 id="level-title" class="mt-3 font-display text-title-lg mobile:text-title-lg-m">{{ info.level | levelLabel }}</h2>
@@ -154,7 +154,7 @@
 
     <!-- Ligne 2 : statistiques de progression -->
     <div class="mt-4 grid grid-cols-3 gap-4 mobile:grid-cols-1">
-      <section class="flex items-center gap-6 rounded-md border border-border-subtle bg-surface p-card mobile:p-card-m" aria-label="Progression globale">
+      <section class="flex items-center gap-6 card p-card mobile:p-card-m" aria-label="Progression globale">
         <svg width="84" height="84" viewBox="0 0 84 84" class="shrink-0 -rotate-90" aria-hidden="true">
           <circle cx="42" cy="42" r="34" fill="none" stroke-width="6" class="stroke-surface-raised" />
           <circle
@@ -164,7 +164,7 @@
             fill="none"
             stroke-width="6"
             stroke-linecap="round"
-            class="stroke-accent-light transition-[stroke-dashoffset] duration-counter ease-out-expo"
+            class="stroke-accent-light drop-shadow-[0_0_6px_rgba(139,156,255,0.5)] transition-[stroke-dashoffset] duration-counter ease-out-expo"
             [attr.stroke-dasharray]="ringCircumference"
             [attr.stroke-dashoffset]="ringOffset()"
           />

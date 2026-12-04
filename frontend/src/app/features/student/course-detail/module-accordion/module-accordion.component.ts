@@ -61,7 +61,7 @@ import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
               >
                 <!-- Statut : coche pleine = terminée, lecture = leçon ouverte, cercle vide = pas encore vue -->
                 @if (lesson.completed) {
-                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-text-on-accent">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-text-on-accent shadow-glow">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="m5 12 5 5 9-10" />
                     </svg>
@@ -79,7 +79,7 @@ import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
                 </span>
                 <span class="sr-only">{{ lesson.completed ? 'Terminée' : 'Non vue' }}</span>
                 @if (lesson.hasPdf) {
-                  <span class="rounded-xs border border-border-subtle px-1.5 py-0.5 font-mono text-caption text-text-muted" title="Support PDF">PDF</span>
+                  <span class="rounded-pill border border-border-subtle px-2 py-0.5 font-mono text-caption text-text-muted" title="Support PDF">PDF</span>
                 }
                 <span class="font-mono text-caption text-text-muted">{{ lesson.durationSeconds | duration: 'clock' }}</span>
               </a>

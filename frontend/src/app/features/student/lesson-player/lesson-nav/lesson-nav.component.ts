@@ -18,7 +18,7 @@ import { LessonLink } from '../lesson-navigation';
       @if (previous) {
         <a
           [routerLink]="['/lessons', previous._id]"
-          class="group rounded-md border border-border-subtle bg-surface px-6 py-5 transition-colors duration-fast hover:border-border-strong hover:bg-surface-raised"
+          class="group card px-6 py-5 transition-colors duration-fast hover:border-border-strong hover:bg-surface-raised"
           rel="prev"
         >
           <span class="flex items-center gap-2 font-mono text-caption uppercase tracking-table text-text-muted">
@@ -36,7 +36,7 @@ import { LessonLink } from '../lesson-navigation';
       @if (next) {
         <a
           [routerLink]="['/lessons', next._id]"
-          class="group rounded-md border border-border-subtle bg-surface px-6 py-5 text-right transition-colors duration-fast hover:border-border-strong hover:bg-surface-raised"
+          class="group card px-6 py-5 text-right transition-colors duration-fast hover:border-border-strong hover:bg-surface-raised"
           rel="next"
         >
           <span class="flex items-center justify-end gap-2 font-mono text-caption uppercase tracking-table text-text-muted">
