@@ -1,0 +1,37 @@
+@startuml architecture
+' Architecture Docker Compose de TradeAcademy
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam node {
+  BackgroundColor #F6F7FF
+  BorderColor #4B5BD6
+}
+skinparam database {
+  BackgroundColor #FFF4D6
+  BorderColor #B8860B
+}
+skinparam storage {
+  BackgroundColor #EFEFEF
+  BorderColor #777777
+}
+left to right direction
+
+actor "Navigateur" as B
+
+frame "Docker Compose (réseau interne)" {
+  node "frontend\nNginx (port 80 → 4200)\n\n• fichiers Angular compilés\n• routes Angular → index.html\n• proxy /api et /swagger" as F
+  node "backend\nNode.js 20 + Express (port 5000)\n\n• API REST + Swagger\n• JWT, rôles, contrôle d'accès\n• streaming vidéo (206)\n• seed idempotent" as BE
+  database "mongodb\nMongoDB 7\n(non exposé)" as M
+  storage "volume\nmedia_data" as VM
+  storage "volume\nmongo_data" as VD
+}
+
+B --> F : http://localhost:4200
+B --> BE : http://localhost:5000/swagger
+F --> BE : http://backend:5000
+BE --> M : mongodb://mongodb:27017
+BE --> VM : /app/media
+M --> VD : /data/db
+@enduml

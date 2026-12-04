@@ -1,0 +1,72 @@
+@startuml cas-utilisation
+' Diagramme de cas d'utilisation de TradeAcademy
+left to right direction
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #EEF1FF
+  BorderColor #4B5BD6
+  ArrowColor #333333
+}
+skinparam rectangle {
+  BorderColor #4B5BD6
+  FontStyle bold
+}
+skinparam actor {
+  BorderColor #222222
+  BackgroundColor #FFFFFF
+}
+
+actor "Visiteur" as V
+actor "Utilisateur\nconnecté" as U
+actor "Apprenant" as A
+actor "Administrateur" as Ad
+
+U <|-- A
+U <|-- Ad
+
+rectangle "Système TradeAcademy" {
+  usecase "Consulter l'offre\net les tarifs" as UC1
+  usecase "Envoyer une demande\nd'inscription" as UC2
+  usecase "S'authentifier" as AUTH #FFF4D6
+  usecase "Gérer son profil\net son mot de passe" as UC3
+
+  usecase "Consulter ses formations" as UC4
+  usecase "Lire une leçon\n(vidéo, PDF)" as UC5
+  usecase "Suivre sa progression" as UC6
+
+  usecase "Gérer les apprenants\net les accès" as UC7
+  usecase "Gérer les niveaux\net les formations" as UC8
+  usecase "Gérer les modules\net les leçons" as UC9
+  usecase "Importer vidéos et PDF" as UC10
+  usecase "Traiter les demandes\nde contact" as UC11
+  usecase "Consulter le tableau\nde bord" as UC12
+}
+
+V --> UC1
+V --> UC2
+U --> UC3
+A --> UC4
+A --> UC5
+A --> UC6
+Ad --> UC7
+Ad --> UC8
+Ad --> UC9
+Ad --> UC11
+Ad --> UC12
+
+UC3 ..> AUTH : <<include>>
+UC4 ..> AUTH : <<include>>
+UC5 ..> AUTH : <<include>>
+UC6 ..> AUTH : <<include>>
+UC7 ..> AUTH : <<include>>
+UC8 ..> AUTH : <<include>>
+UC9 ..> AUTH : <<include>>
+UC11 ..> AUTH : <<include>>
+UC12 ..> AUTH : <<include>>
+UC10 .> UC9 : <<extend>>
+@enduml
