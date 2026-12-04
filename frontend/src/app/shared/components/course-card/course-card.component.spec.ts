@@ -74,6 +74,28 @@ describe('CourseCardComponent', () => {
     expect(element.querySelector('article')?.getAttribute('aria-label')).toContain('(verrouillée)');
   });
 
+  it('affiche le cadenas seulement quand la formation est verrouillée', () => {
+    // Le cadenas est le <svg> qui contient un <rect> (corps) et un <path> (anse).
+    const lockIcon = () => element.querySelector('svg rect');
+
+    render(makeItem({ status: 'locked' }));
+    expect(lockIcon()).not.toBeNull();
+
+    render(makeItem({ status: 'started' }));
+    expect(lockIcon()).toBeNull();
+  });
+
+  it('n’émet pas open quand la formation est verrouillée', () => {
+    render(makeItem({ status: 'locked' }));
+    const openSpy = jasmine.createSpy('open');
+    fixture.componentInstance.open.subscribe(openSpy);
+
+    // Le seul bouton d'une carte verrouillée est « Demander l'accès ».
+    element.querySelector('button')?.click();
+
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
   it('émet la formation sur l’@Output requestAccess depuis une carte verrouillée', () => {
     const item = makeItem({ course: makeCourse(3), status: 'locked' });
     render(item);
