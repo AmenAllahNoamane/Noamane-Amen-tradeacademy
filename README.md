@@ -23,8 +23,7 @@ traite l'inscription hors plateforme, puis crée le compte et attribue le niveau
 7. [Captures d'écran](#captures-décran)
 8. [Couverture des exigences Angular](#couverture-des-exigences-angular)
 9. [Organisation Git](#organisation-git)
-10. [Lancement en mode développement](#lancement-en-mode-développement)
-11. [Sources](#sources)
+10. [Sources](#sources)
 
 ---
 
@@ -125,7 +124,7 @@ et `backend` doit être sain (`/api/health` répond) avant que `frontend` démar
 ├── docker-compose.yml    .env.example    README.md
 ├── frontend/   application Angular, Dockerfile multi-étapes (Node → Nginx), nginx.conf
 ├── backend/    API Express, Dockerfile, seed, médias de démonstration (seed-media/)
-└── docs/       cahier des charges, maquettes, design tokens, capture Swagger
+└── docs/       cahier des charges, maquettes, design tokens, captures d'écran
 ```
 
 ---
@@ -196,26 +195,43 @@ Valeurs factices définies dans `.env.example` (à changer pour un vrai déploie
 
 ![Documentation Swagger de l'API](docs/swagger.png)
 
-### Écrans principaux (maquettes de référence)
+### Écrans de l'application
 
-Les maquettes ci-dessous ont servi de référence visuelle pour l'interface
-(dossier [`docs/maquettes/png`](docs/maquettes/png)).
+Captures réalisées sur l'application lancée avec `docker compose up --build`, avec les données de démonstration du seed.
 
-| Landing page | Connexion |
+#### Espace public
+
+| Landing page (scène 3D) | Offres et tarifs |
 |---|---|
-| ![Landing page](<docs/maquettes/png/S · Private Bank Platine — Desktop.png>) | ![Connexion](<docs/maquettes/png/Connexion.png>) |
+| ![Landing page (scène 3D)](docs/captures/landing.png) | ![Offres et tarifs](docs/captures/landing-tarifs.png) |
 
-| Apprenant · Tableau de bord | Apprenant · Lecteur de leçon |
-|---|---|
-| ![Tableau de bord apprenant](<docs/maquettes/png/Apprenant · Tableau de bord.png>) | ![Lecteur de leçon](<docs/maquettes/png/Apprenant · Lecteur de leçon.png>) |
+| Connexion |
+|---|
+| ![Connexion](docs/captures/connexion.png) |
 
-| Admin · Tableau de bord | Admin · Apprenants |
-|---|---|
-| ![Tableau de bord admin](<docs/maquettes/png/Admin · Tableau de bord.png>) | ![Gestion des apprenants](<docs/maquettes/png/Admin · Apprenants.png>) |
+#### Espace apprenant (niveau Débutant)
 
-| Admin · Formations | Admin · Demandes |
+| Tableau de bord | Mes formations (formations verrouillées) |
 |---|---|
-| ![Gestion des formations](<docs/maquettes/png/Admin · Formations.png>) | ![Demandes de contact](<docs/maquettes/png/Admin · Demandes.png>) |
+| ![Tableau de bord](docs/captures/apprenant-tableau-de-bord.png) | ![Mes formations (formations verrouillées)](docs/captures/apprenant-formations.png) |
+
+| Détail d'une formation | Lecteur de leçon (vidéo en streaming) |
+|---|---|
+| ![Détail d'une formation](docs/captures/apprenant-formation.png) | ![Lecteur de leçon (vidéo en streaming)](docs/captures/apprenant-lecon.png) |
+
+#### Espace administrateur
+
+| Tableau de bord | Apprenants |
+|---|---|
+| ![Tableau de bord](docs/captures/admin-tableau-de-bord.png) | ![Apprenants](docs/captures/admin-apprenants.png) |
+
+| Formations | Demandes d'inscription |
+|---|---|
+| ![Formations](docs/captures/admin-formations.png) | ![Demandes d'inscription](docs/captures/admin-demandes.png) |
+
+| Niveaux et tarifs |
+|---|
+| ![Niveaux et tarifs](docs/captures/admin-niveaux.png) |
 
 ---
 
@@ -261,31 +277,6 @@ npm test -- --watch=false --browsers=ChromeHeadless
   l'issue automatiquement.
 - **Merge sans squash** (`--merge`) pour conserver l'historique détaillé des commits.
 - Aucun commit direct sur `main`, aucun secret ni fichier `.env` dans le dépôt (dépôt public).
-
----
-
-## Lancement en mode développement
-
-Utile pour modifier le code avec rechargement automatique. Prérequis supplémentaires :
-**Node.js 20.19+** et une base **MongoDB 7** accessible sur `localhost:27017`
-(installée localement, ou lancée avec Docker : `docker run -d --name mongo-dev -p 27017:27017 mongo:7`).
-
-```bash
-# Backend : http://localhost:5000 (Swagger : http://localhost:5000/swagger)
-cd backend
-cp .env.example .env          # MongoDB sur localhost ; remplacer les valeurs "change-me"
-npm install
-npm run seed                  # données de démonstration (idempotent)
-npm run dev                   # redémarre automatiquement à chaque modification
-
-# Frontend : http://localhost:4200 (proxy /api → http://localhost:5000)
-cd frontend
-npm install
-npm start
-```
-
-Le fichier `frontend/proxy.conf.json` redirige les appels `/api` du serveur de développement Angular
-vers le backend : le code Angular utilise la même URL relative `/api` en développement et dans Docker.
 
 ---
 
