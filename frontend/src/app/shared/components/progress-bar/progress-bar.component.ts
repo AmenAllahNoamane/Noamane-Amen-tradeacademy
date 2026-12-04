@@ -12,14 +12,14 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
   template: `
     <div class="flex items-center gap-3">
       <div
-        class="h-1.5 flex-1 overflow-hidden rounded-sm bg-surface-raised"
+        class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised"
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax="100"
         [attr.aria-valuenow]="percent"
         [attr.aria-label]="label"
       >
-        <div class="h-full rounded-sm bg-accent transition-[width] duration-base ease-standard" [style.width.%]="percent"></div>
+        <div class="h-full rounded-full bg-gradient-to-r from-accent to-cyan shadow-glow transition-[width] duration-modal ease-premium" [style.width.%]="percent"></div>
       </div>
       @if (showValue) {
         <span class="w-11 text-right font-mono text-caption text-text-muted">{{ percent }} %</span>

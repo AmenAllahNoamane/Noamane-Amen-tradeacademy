@@ -21,7 +21,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, 
           aria-modal="true"
           aria-labelledby="confirm-dialog-title"
           aria-describedby="confirm-dialog-message"
-          class="w-full max-w-md animate-modal-in rounded-lg border border-border-strong bg-surface p-card shadow-modal"
+          class="card w-full max-w-md animate-modal-in border-border-strong p-card shadow-modal"
           (click)="$event.stopPropagation()"
         >
           <h2 id="confirm-dialog-title" class="font-display text-title-md">{{ title }}</h2>
