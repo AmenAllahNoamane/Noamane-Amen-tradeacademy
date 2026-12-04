@@ -10,8 +10,11 @@
 //   data-draw             trait qui se dessine en suivant le défilement
 //   data-parallax="-80"   léger décalage vertical au défilement (en px)
 //   data-hero="1..4"      éléments de l'intro du hero, dans l'ordre
+//   data-hero-content     bloc du hero qui s'efface pendant la plongée épinglée (data-hero-extra : badges)
 import type { gsap as Gsap } from 'gsap';
 import type { ScrollTrigger as ScrollTriggerType } from 'gsap/ScrollTrigger';
+
+import type { SceneSection } from './hero-scene/market-scene';
 
 export interface GsapModules {
   gsap: typeof Gsap;
@@ -159,16 +162,113 @@ export function initScrollAnimations({ gsap }: GsapModules, root: HTMLElement): 
   });
 }
 
+/** Ce que la scène 3D expose au défilement (implémenté par HeroSceneComponent). */
+export interface ScrollDrivenScene {
+  setHeroProgress(progress: number): void;
+  setSection(section: SceneSection): void;
+}
+
+/** Sections qui pilotent la caméra en mode « décor fixe » (id HTML → état de caméra). */
+const SECTION_IDS: Exclude<SceneSection, 'hero'>[] = ['parcours', 'formateur', 'tarifs', 'etapes', 'faq', 'demande'];
+
+/** Point de bascule : écran large = épinglage + décor fixe ; sinon version simplifiée. */
+export const DESKTOP_QUERY = '(min-width: 901px)';
+
 /**
- * Progression du défilement dans le hero, lissée par GSAP (scrub: 1 = 1 s de retard élastique),
- * transmise à la scène 3D pour la « plongée » de la caméra.
+ * Animation 3D pilotée par le défilement (GSAP ScrollTrigger + scrub).
+ * gsap.matchMedia() crée des animations différentes selon la largeur d'écran et les annule
+ * automatiquement quand la condition change (redimensionnement) ou quand on appelle revert().
+ *
+ * Ordinateur :
+ *  - le hero est ÉPINGLÉ (pin) pendant 1,5 hauteur d'écran ; pendant ce défilement, la caméra plonge
+ *    dans la scène (progression 0 → 1) et le contenu du hero remonte en s'effaçant ;
+ *  - ensuite, chaque section visible donne son « état de caméra » à la scène (décor fixe).
+ * Mobile : pas d'épinglage ; légère plongée pendant que le hero quitte l'écran.
+ *
+ * scrub: 1 → la progression suit la barre de défilement avec 1 s de retard élastique (pas de saccade).
  */
-export function trackHeroScroll({ gsap }: GsapModules, hero: HTMLElement, onProgress: (progress: number) => void): void {
-  const proxy = { progress: 0 };
-  gsap.to(proxy, {
-    progress: 1,
-    ease: 'none',
-    scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 1 },
-    onUpdate: () => onProgress(proxy.progress),
+export function setupSceneScroll(
+  { gsap, ScrollTrigger }: GsapModules,
+  root: HTMLElement,
+  hero: HTMLElement,
+  scene: ScrollDrivenScene,
+): gsap.MatchMedia {
+  const mm = gsap.matchMedia();
+
+  mm.add(DESKTOP_QUERY, () => {
+    const proxy = { progress: 0 };
+    const content = hero.querySelector('[data-hero-content]');
+    const extras = hero.querySelectorAll('[data-hero-extra]');
+
+    const timeline = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: {
+        trigger: hero,
+        start: 'top top',
+        end: '+=150%', // 1,5 hauteur d'écran de défilement pendant l'épinglage
+        pin: true,
+        scrub: 1,
+        anticipatePin: 1,
+        onToggle: (self) => self.isActive && scene.setSection('hero'),
+      },
+    });
+    // Progression de la plongée sur toute la durée de l'épinglage.
+    timeline.to(proxy, { progress: 1, duration: 1, onUpdate: () => scene.setHeroProgress(proxy.progress) }, 0);
+    // Badge « live » et indicateur de défilement disparaissent tout de suite.
+    timeline.to(extras, { autoAlpha: 0, duration: 0.12 }, 0);
+    // Titre et boutons remontent et s'effacent progressivement.
+    if (content) {
+      timeline.to(content, { y: -160, autoAlpha: 0, ease: 'power1.out', duration: 0.35 }, 0);
+    }
+
+    // Décor fixe : la section au centre de l'écran choisit l'état de caméra.
+    SECTION_IDS.forEach((id) => {
+      const section = root.querySelector<HTMLElement>(`#${id}`);
+      if (!section) return;
+      ScrollTrigger.create({
+        trigger: section,
+        start: 'top 60%',
+        end: 'bottom 60%',
+        onToggle: (self) => self.isActive && scene.setSection(id),
+      });
+    });
+    // Appel à l'action final : on garde la courbe lumineuse ; pied de page : scène très atténuée.
+    const finalCta = root.querySelector<HTMLElement>('app-landing-footer .final');
+    if (finalCta) {
+      ScrollTrigger.create({
+        trigger: finalCta,
+        start: 'top 60%',
+        end: 'bottom 60%',
+        onToggle: (self) => self.isActive && scene.setSection('demande'),
+      });
+    }
+    const footer = root.querySelector<HTMLElement>('app-landing-footer footer');
+    if (footer) {
+      ScrollTrigger.create({
+        trigger: footer,
+        start: 'top 75%',
+        end: 'max',
+        onToggle: (self) => self.isActive && scene.setSection('footer'),
+      });
+    }
+
+    // Nettoyage spécifique (passage en mobile) : la scène revient à l'état du hero.
+    return () => {
+      scene.setSection('hero');
+      scene.setHeroProgress(0);
+    };
   });
+
+  mm.add(`not all and ${DESKTOP_QUERY}`, () => {
+    const proxy = { progress: 0 };
+    gsap.to(proxy, {
+      progress: 1,
+      ease: 'none',
+      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 1 },
+      // Plongée plus courte : on reste près de la vue d'ensemble.
+      onUpdate: () => scene.setHeroProgress(proxy.progress * 0.45),
+    });
+  });
+
+  return mm;
 }

@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Input, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 
 import { MagneticDirective } from '../../../../shared/directives/magnetic.directive';
-import { HeroSceneComponent } from '../hero-scene/hero-scene.component';
 import { scrollToSection } from '../scroll-to-section';
 
 /** Valeur de la bande des marchés (données d'illustration, pas de cours réels). */
@@ -13,18 +12,19 @@ interface Quote {
 }
 
 /**
- * Hero : scène 3D en arrière-plan, titre + texte + boutons en HTML par-dessus, bande des marchés en bas.
- * Les éléments marqués data-hero / data-hero-title sont animés par landing-animations.ts (intro GSAP).
+ * Hero : titre + texte + boutons en HTML, bande des marchés en bas. La scène 3D est dessinée DERRIÈRE
+ * par la page (composant HeroSceneComponent), pour pouvoir rester fixe sur toute la landing.
+ * Les éléments marqués data-hero / data-hero-title sont animés par landing-animations.ts (intro GSAP),
+ * le bloc data-hero-content par l'animation de défilement (épinglage + effacement).
  */
 @Component({
   selector: 'app-landing-hero',
-  imports: [HeroSceneComponent, MagneticDirective],
+  imports: [MagneticDirective],
   template: `
-    <section #section id="top" class="hero" [class.pending]="introPending" aria-labelledby="hero-title">
-      <app-hero-scene #scene />
+    <section #section id="top" class="hero" [class.pending]="introPending" [class.stage]="stage" aria-labelledby="hero-title">
       <div class="veil" aria-hidden="true"></div>
 
-      <div class="nx-container content">
+      <div class="nx-container content" data-hero-content>
         <p class="nx-eyebrow" data-hero="1">Formation au trading · 3 niveaux</p>
         <h1 id="hero-title" class="nx-hero-title" data-hero-title>
           Apprenez à lire le marché. <em>Pas à le deviner.</em>
@@ -38,8 +38,8 @@ interface Quote {
             href="#demande"
             class="nx-btn nx-btn--primary"
             appMagnetic
-            (mouseenter)="scene.pulse()"
-            (focus)="scene.pulse()"
+            (mouseenter)="ctaPulse.emit()"
+            (focus)="ctaPulse.emit()"
             (click)="go('demande', $event)"
           >
             Demander une inscription <span class="nx-arrow" aria-hidden="true">→</span>
@@ -53,13 +53,13 @@ interface Quote {
         </ul>
       </div>
 
-      <div class="live" data-hero="4" aria-hidden="true">
+      <div class="live" data-hero="4" data-hero-extra aria-hidden="true">
         <span class="dot"></span>
         <span class="mono">TUNINDEX</span>
         <span class="mono up">+0,42 %</span>
       </div>
 
-      <a href="#parcours" class="scroll-hint" (click)="go('parcours', $event)" aria-label="Faire défiler vers le parcours">
+      <a href="#parcours" class="scroll-hint" data-hero-extra (click)="go('parcours', $event)" aria-label="Faire défiler vers le parcours">
         <span></span>
       </a>
     </section>
@@ -98,6 +98,12 @@ interface Quote {
       background:
         linear-gradient(90deg, rgba(7, 8, 11, 0.85) 0%, rgba(7, 8, 11, 0.35) 55%, transparent 80%),
         linear-gradient(0deg, var(--nx-bg) 0%, transparent 35%),
+        linear-gradient(180deg, rgba(7, 8, 11, 0.6) 0%, transparent 20%);
+    }
+    /* Décor fixe : pas de fondu vers le bas (la scène continue derrière les sections suivantes). */
+    .stage .veil {
+      background:
+        linear-gradient(90deg, rgba(7, 8, 11, 0.85) 0%, rgba(7, 8, 11, 0.35) 55%, transparent 80%),
         linear-gradient(180deg, rgba(7, 8, 11, 0.6) 0%, transparent 20%);
     }
     .content {
@@ -263,9 +269,14 @@ export class LandingHeroComponent {
   /** Vrai tant que l'intro GSAP n'a pas démarré : le texte reste masqué (pas de « flash »). */
   @Input() introPending = false;
 
-  /** Utilisés par la page pour relier le défilement à la scène 3D. */
+  /** Vrai sur ordinateur : la scène 3D est un décor fixe (pas de fondu en bas du hero). */
+  @Input() stage = false;
+
+  /** Survol / focus du bouton principal : la page lance l'impulsion lumineuse dans la scène. */
+  @Output() ctaPulse = new EventEmitter<void>();
+
+  /** Utilisé par la page pour épingler le hero pendant la plongée de la caméra. */
   @ViewChild('section', { static: true }) section!: ElementRef<HTMLElement>;
-  @ViewChild('scene', { static: true }) scene!: HeroSceneComponent;
 
   readonly quotes: Quote[] = [
     { symbol: 'TUNINDEX', name: 'Bourse de Tunis', price: '10 284,6', change: 0.42 },

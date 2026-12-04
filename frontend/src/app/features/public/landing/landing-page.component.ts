@@ -14,7 +14,15 @@ import {
 import { Level, LevelNumber } from '../../../core/models';
 import { LevelService } from '../../../core/services/level.service';
 import { hasFinePointer, prefersReducedMotion } from '../../../shared/utils/motion.util';
-import { GsapModules, initScrollAnimations, loadGsap, playHeroIntro, trackHeroScroll } from './landing-animations';
+import { HeroSceneComponent } from './hero-scene/hero-scene.component';
+import {
+  DESKTOP_QUERY,
+  GsapModules,
+  initScrollAnimations,
+  loadGsap,
+  playHeroIntro,
+  setupSceneScroll,
+} from './landing-animations';
 import { scrollToSection } from './scroll-to-section';
 import { FaqComponent } from './sections/faq.component';
 import { HowItWorksComponent } from './sections/how-it-works.component';
@@ -31,11 +39,14 @@ import { TrainerComponent } from './sections/trainer.component';
  *  - assemble les sections (composants enfants) dans l'ordre de la maquette ;
  *  - charge les niveaux (GET /levels) et les transmet aux sections Parcours, Tarifs et Formulaire ;
  *  - relie une carte de tarif au formulaire (niveau présélectionné + défilement) ;
- *  - lance les animations GSAP (intro du hero, apparitions au défilement) et les nettoie en quittant.
+ *  - affiche la scène 3D derrière la page : fixe sur ordinateur (« décor » piloté par le défilement),
+ *    limitée au hero sur mobile ou si l'utilisateur préfère réduire les animations ;
+ *  - lance les animations GSAP (intro, plongée épinglée, apparitions) et les nettoie en quittant.
  */
 @Component({
   selector: 'app-landing-page',
   imports: [
+    HeroSceneComponent,
     LandingNavComponent,
     LandingHeroComponent,
     LevelsPathComponent,
@@ -48,10 +59,11 @@ import { TrainerComponent } from './sections/trainer.component';
   ],
   template: `
     <div class="nx" #root>
+      <app-hero-scene [fixed]="stage()" />
       <div class="cursor-halo" #halo aria-hidden="true"></div>
       <app-landing-nav />
       <main>
-        <app-landing-hero [introPending]="introPending()" />
+        <app-landing-hero [introPending]="introPending()" [stage]="stage()" (ctaPulse)="scene.pulse()" />
         <app-levels-path [levels]="levels()" />
         <app-trainer />
         <app-pricing
@@ -102,6 +114,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('root', { static: true }) private root!: ElementRef<HTMLElement>;
   @ViewChild('halo', { static: true }) private halo!: ElementRef<HTMLElement>;
   @ViewChild(LandingHeroComponent, { static: true }) private hero!: LandingHeroComponent;
+  @ViewChild(HeroSceneComponent, { static: true }) protected scene!: HeroSceneComponent;
 
   // ---------- État (signals) ----------
   readonly levels = signal<Level[]>([]);
@@ -111,13 +124,17 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly selectedLevel = signal<LevelNumber | null>(null);
   /** Texte du hero masqué tant que l'intro n'a pas démarré (pas de « flash » avant l'animation). */
   readonly introPending = signal(!prefersReducedMotion());
+  /** Décor 3D fixe sur toute la page : écran large ET animations autorisées. */
+  readonly stage = signal(this.isDesktop());
 
   private gsap: GsapModules | null = null;
   /** Contexte GSAP : regroupe toutes les animations pour les annuler d'un coup (revert). */
   private gsapContext: gsap.Context | null = null; // type global fourni par le paquet gsap
   private scrollAnimationsReady = false;
   private destroyed = false;
-  private removePointer: (() => void) | null = null;
+  /** matchMedia GSAP (épinglage ordinateur / version mobile), annulé dans ngOnDestroy. */
+  private sceneScroll: gsap.MatchMedia | null = null;
+  private readonly cleanups: (() => void)[] = [];
 
   ngOnInit(): void {
     this.loadLevels();
@@ -125,6 +142,7 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async ngAfterViewInit(): Promise<void> {
     this.initCursorHalo();
+    this.watchViewport();
     if (prefersReducedMotion()) return; // contenus affichés directement, aucune animation
 
     try {
@@ -139,8 +157,8 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.gsapContext = gsap.context(() => {
         playHeroIntro(this.gsap!, this.root.nativeElement);
-        trackHeroScroll(this.gsap!, this.hero.section.nativeElement, (p) => this.hero.scene.setScroll(p));
       }, this.root.nativeElement);
+      this.sceneScroll = setupSceneScroll(this.gsap!, this.root.nativeElement, this.hero.section.nativeElement, this.scene);
     });
     this.introPending.set(false);
     this.startScrollAnimations();
@@ -148,8 +166,9 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.sceneScroll?.revert(); // retire l'épinglage et les ScrollTriggers de la scène
     this.gsapContext?.revert(); // tue toutes les animations et ScrollTriggers créés dans le contexte
-    this.removePointer?.();
+    this.cleanups.forEach((cleanup) => cleanup());
   }
 
   /** GET /levels, triés par numéro. Rappelé par le bouton « Réessayer » des tarifs. */
@@ -203,6 +222,19 @@ export class LandingPageComponent implements OnInit, AfterViewInit, OnDestroy {
       halo.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
     };
     this.zone.runOutsideAngular(() => window.addEventListener('pointermove', onMove, { passive: true }));
-    this.removePointer = () => window.removeEventListener('pointermove', onMove);
+    this.cleanups.push(() => window.removeEventListener('pointermove', onMove));
+  }
+
+  private isDesktop(): boolean {
+    return typeof window !== 'undefined' && !prefersReducedMotion() && !!window.matchMedia?.(DESKTOP_QUERY).matches;
+  }
+
+  /** Passage ordinateur ↔ mobile (redimensionnement) : le canvas devient fixe ou limité au hero. */
+  private watchViewport(): void {
+    const query = window.matchMedia?.(DESKTOP_QUERY);
+    if (!query) return;
+    const onChange = () => this.stage.set(this.isDesktop());
+    query.addEventListener('change', onChange);
+    this.cleanups.push(() => query.removeEventListener('change', onChange));
   }
 }
