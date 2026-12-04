@@ -334,6 +334,8 @@
 
   .nx-section {
     position: relative;
+    /* scrollIntoView() s'arrête sous le header fixe (même marge que ViewportScroller.setOffset) */
+    scroll-margin-top: 96px;
     padding-block: clamp(96px, 12vw, 160px);
   }
 
@@ -543,8 +545,81 @@
   }
 
   @media (max-width: 900px) {
+    .nx-section {
+      scroll-margin-top: 80px;
+    }
+
     .nx-container {
       padding-inline: 20px;
     }
+  }
+}
+
+/* =====================================================================================
+   Menu mobile des espaces apprenant et admin (≤ 900 px)
+   Hors @layer : ces règles sont écrites APRÈS les utilitaires Tailwind, elles remplacent donc
+   sur mobile le positionnement « sticky » de bureau de la barre latérale.
+   La barre latérale devient un panneau qui glisse depuis la gauche, sous la barre du haut
+   (app-mobile-topbar, qui reste visible pour garder le bouton de fermeture).
+   visibility: hidden quand il est fermé : ses liens ne sont plus atteignables au clavier
+   ni lus par les lecteurs d'écran.
+   ===================================================================================== */
+.app-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .app-sidebar {
+    position: fixed;
+    top: theme('spacing.header-m');
+    bottom: 0;
+    left: 0;
+    z-index: theme('zIndex.menu');
+    width: min(320px, 86vw);
+    height: auto;
+    overflow-y: auto;
+    padding-top: 20px;
+    background: theme('colors.bg.sunken');
+    box-shadow: theme('boxShadow.menu');
+    transform: translateX(-100%);
+    visibility: hidden;
+    /* À la fermeture, visibility attend la fin du glissement (délai 0,4 s) */
+    transition:
+      transform 0.4s theme('transitionTimingFunction.premium'),
+      visibility 0s linear 0.4s;
+  }
+
+  .app-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition:
+      transform 0.4s theme('transitionTimingFunction.premium'),
+      visibility 0s;
+  }
+
+  /* Fond assombri derrière le panneau ; un clic dessus ferme le menu */
+  .app-backdrop {
+    display: block;
+    position: fixed;
+    inset: theme('spacing.header-m') 0 0 0;
+    z-index: theme('zIndex.menu');
+    background: theme('colors.overlay');
+    backdrop-filter: blur(theme('backdropBlur.overlay'));
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s,
+      visibility 0s linear 0.3s;
+  }
+
+  .app-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s;
+  }
+
+  /* Menu ouvert : la page derrière ne défile plus */
+  body.menu-open {
+    overflow: hidden;
   }
 }

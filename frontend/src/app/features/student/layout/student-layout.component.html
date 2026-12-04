@@ -1,10 +1,16 @@
 <div class="flex min-h-screen mobile:flex-col">
-  <!-- Barre latérale (maquette « Apprenant · Tableau de bord ») ; au-dessus du contenu sur mobile -->
+  <!-- Sous 900 px : barre du haut avec bouton burger (l'état du menu est le signal menuOpen) -->
+  <app-mobile-topbar homeLink="/tableau-de-bord" homeLabel="tableau de bord" menuId="student-menu" [open]="menuOpen()" (toggle)="toggleMenu()" />
+  <div class="app-backdrop" [class.is-open]="menuOpen()" (click)="closeMenu()" aria-hidden="true"></div>
+
+  <!-- Barre latérale (bureau) ; panneau glissant du menu mobile sous 900 px (styles.css) -->
   <aside
-    class="sticky top-0 flex h-screen w-sidebar shrink-0 flex-col border-r border-border-subtle bg-bg-sunken/80 px-4 py-7 backdrop-blur-glass
-      mobile:static mobile:h-auto mobile:w-full mobile:border-b mobile:border-r-0 mobile:py-4"
+    #sidebar
+    id="student-menu"
+    class="app-sidebar sticky top-0 flex h-screen w-sidebar shrink-0 flex-col border-r border-border-subtle bg-bg-sunken/80 px-4 py-7 backdrop-blur-glass"
+    [class.is-open]="menuOpen()"
   >
-    <a routerLink="/tableau-de-bord" class="flex items-center gap-3 px-3 font-display text-title-md" aria-label="TradeAcademy, tableau de bord">
+    <a routerLink="/tableau-de-bord" class="flex items-center gap-3 px-3 font-display text-title-md mobile:hidden" aria-label="TradeAcademy, tableau de bord">
       <svg class="text-accent" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="3" y="11" width="3" height="10" rx="0.5" opacity="0.5" />
         <rect x="10" y="7" width="3" height="14" rx="0.5" opacity="0.75" />
@@ -13,15 +19,16 @@
       TradeAcademy
     </a>
 
-    <p class="eyebrow mt-10 px-3 mobile:mt-5">Espace apprenant</p>
+    <p class="eyebrow mt-10 px-3 mobile:mt-0">Espace apprenant</p>
 
-    <nav aria-label="Navigation de l'espace apprenant" class="mt-4 flex flex-col gap-1 mobile:flex-row mobile:flex-wrap">
+    <nav aria-label="Navigation de l'espace apprenant" class="mt-4 flex flex-col gap-1">
       @for (link of links; track link.path) {
         <a
           [routerLink]="link.path"
           routerLinkActive="is-active"
           ariaCurrentWhenActive="page"
           class="nav-link"
+          (click)="closeMenu()"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path [attr.d]="link.icon" />
@@ -35,6 +42,7 @@
         <a
           [routerLink]="['/lessons', last._id]"
           class="nav-link"
+          (click)="closeMenu()"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M7 5v14l11-7L7 5Z" />
@@ -46,6 +54,7 @@
       <a
         routerLink="/"
         class="nav-link"
+          (click)="closeMenu()"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
@@ -59,7 +68,7 @@
     @if (authStore.user(); as user) {
       <!-- Largeur utile du texte ≈ 120 px (barre de 256 px − avatar − bouton) : nom tronqué avec infobulle,
            niveau en libellé court « N2 · Intermédiaire » (le libellé complet est lu par les lecteurs d'écran). -->
-      <div class="mt-auto flex items-center gap-2 border-t border-border-subtle px-1 pt-5 mobile:mt-4 mobile:pt-4">
+      <div class="mt-auto flex items-center gap-2 border-t border-border-subtle px-1 pt-5">
         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-avatar font-mono text-caption text-accent-light" aria-hidden="true">
           {{ initials() }}
         </span>
