@@ -1,0 +1,8 @@
+# Fichiers lus DANS les conteneurs Linux : toujours en fins de ligne LF,
+# même sur un clone Windows (core.autocrlf=true convertirait sinon en CRLF).
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+nginx.conf text eol=lf
+docker-compose.yml text eol=lf
+.env.example text eol=lf
+*.sh text eol=lf
