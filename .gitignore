@@ -4,3 +4,6 @@ dist/
 uploads/
 media/
 .angular/
+# Configuration locale (non versionnée)
+.claude/
+CLAUDE.md
