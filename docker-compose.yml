@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------
+# TradeAcademy : lancement complet avec `docker compose up --build`
+#   mongodb  : base MongoDB 7 (non exposée sur la machine hôte)
+#   backend  : API Express sur http://localhost:5000 (Swagger : /swagger)
+#   frontend : Angular servi par Nginx sur http://localhost:4200
+# Les trois services partagent le réseau par défaut créé par Compose :
+# chacun joint les autres par son NOM de service (mongodb, backend).
+# ---------------------------------------------------------------
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      # Données de la base conservées entre deux lancements.
+      - mongo_data:/data/db
+    healthcheck:
+      # "Sain" quand MongoDB répond à un ping : le backend attend cet état pour démarrer.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    # Variables d'environnement lues dans le fichier .env (copié depuis .env.example).
+    env_file: .env
+    ports:
+      - "5000:5000"
+    volumes:
+      # Vidéos et PDF importés (dossier privé), conservés entre deux lancements.
+      - media_data:/app/media
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      # "Sain" quand l'API répond (après le seed). wget est fourni par Alpine (busybox).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      # Port 4200 de la machine → port 80 de Nginx dans le conteneur.
+      - "4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+# Volumes nommés gérés par Docker (supprimés seulement par `docker compose down -v`).
+volumes:
+  mongo_data:
+  media_data:
